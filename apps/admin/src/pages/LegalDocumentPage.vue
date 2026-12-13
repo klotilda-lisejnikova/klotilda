@@ -256,11 +256,11 @@ function submit() {
   <PageHeader :title="labels.name" :back="{ name: 'legal-documents' }" />
 
   <UAlert v-if="isError" title="Právní texty se nepodařilo načíst." color="error" variant="soft" />
-  <div v-else-if="isPending" class="grid max-w-6xl gap-4 lg:grid-cols-2" aria-busy="true">
+  <div v-else-if="isPending" class="grid gap-4 lg:grid-cols-2" aria-busy="true">
     <USkeleton class="h-96" />
     <USkeleton class="h-96" />
   </div>
-  <div v-else class="grid max-w-6xl items-start gap-4 lg:grid-cols-2">
+  <div v-else class="grid items-start gap-4 lg:grid-cols-2">
     <div class="space-y-4">
       <UForm
         v-if="draft"
@@ -272,11 +272,22 @@ function submit() {
       >
         <UCard>
           <template #header>
-            <h2 class="font-semibold">Koncept nové verze</h2>
-            <p class="text-xs text-muted">
-              Zákazníci ho neuvidí, dokud ho nezveřejníte. Zveřejněný bude platit od
-              {{ formatCzechDate(draftEffectiveFrom) }}.
-            </p>
+            <div class="flex items-start gap-2">
+              <div class="mr-auto">
+                <h2 class="font-semibold">Koncept nové verze</h2>
+                <p class="text-xs text-muted">
+                  Zákazníci ho neuvidí, dokud ho nezveřejníte. Zveřejněný bude platit od
+                  {{ formatCzechDate(draftEffectiveFrom) }}.
+                </p>
+              </div>
+              <ConfirmDelete
+                compact
+                question="Zahodit koncept?"
+                detail="Rozepsané změny se smažou. Zveřejněné verze zůstanou, jak jsou."
+                :loading="discard.isPending.value"
+                @confirm="discard.mutate()"
+              />
+            </div>
           </template>
           <UTabs v-model="language" :items="LANGUAGES" :content="false" class="mb-4" size="sm" />
           <UFormField
@@ -321,21 +332,6 @@ function submit() {
               </ul>
             </template>
           </UAlert>
-          <div class="mt-4 flex flex-wrap items-center gap-2">
-            <UButton
-              icon="i-lucide-send"
-              label="Zveřejnit"
-              :disabled="problems.length > 0 || save.isPending.value || discard.isPending.value"
-              :loading="publish.isPending.value"
-              @click="openPublish"
-            />
-            <ConfirmDelete
-              question="Zahodit koncept?"
-              detail="Rozepsané změny se smažou. Zveřejněné verze zůstanou, jak jsou."
-              :loading="discard.isPending.value"
-              @confirm="discard.mutate()"
-            />
-          </div>
         </UCard>
 
         <UCard>
@@ -377,7 +373,20 @@ function submit() {
           :dirty="changes.dirty.value"
           :saving="save.isPending.value"
           :cancel-to="{ name: 'legal-documents' }"
-        />
+        >
+          <!-- Publishing saves what is unsaved first. -->
+          <UButton
+            icon="i-lucide-send"
+            color="neutral"
+            variant="outline"
+            aria-label="Zveřejnit"
+            :disabled="problems.length > 0 || save.isPending.value || discard.isPending.value"
+            :loading="publish.isPending.value"
+            @click="openPublish"
+          >
+            <span class="hidden sm:inline">Zveřejnit</span>
+          </UButton>
+        </SaveBar>
       </UForm>
 
       <UCard v-else>
@@ -420,7 +429,11 @@ function submit() {
       </UCard>
     </div>
 
-    <UCard class="lg:sticky lg:top-4">
+    <!-- On a wide screen the preview stays beside the form, scrolling on its own. -->
+    <UCard
+      class="lg:sticky lg:top-0 lg:flex lg:max-h-[calc(100dvh-7rem)] lg:flex-col"
+      :ui="{ body: 'lg:min-h-0 lg:flex-1 lg:overflow-y-auto' }"
+    >
       <template #header>
         <div class="flex flex-wrap items-center gap-2">
           <div class="mr-auto">
@@ -464,8 +477,8 @@ function submit() {
   >
     <template #body>
       <p class="text-sm">
-        Nová verze bude platit od <strong>{{ formatCzechDate(draftEffectiveFrom) }}</strong
-        >. Údaje prodávajícího se v ní uloží tak, jak jsou teď.
+        Nová verze bude platit od <strong>{{ formatCzechDate(draftEffectiveFrom) }}</strong>. Údaje
+        prodávajícího se v ní uloží tak, jak jsou teď.
       </p>
       <UAlert
         v-if="!seller?.complete"

@@ -127,7 +127,7 @@ const view = ref<'chart' | 'table'>('chart');
             v-for="(month, index) in months"
             :key="month.start.getTime()"
             class="flex min-w-0 flex-1 justify-center whitespace-nowrap"
-            :class="{ '@max-[15rem]:invisible': (months.length - 1 - index) % 2 === 1 }"
+            :class="{ '@max-[24rem]:invisible': (months.length - 1 - index) % 2 === 1 }"
           >
             {{ MONTH_SHORT.format(month.start) }}
           </span>

@@ -213,17 +213,23 @@ changes are dropped (`app/unsaved-changes.ts`: leaving the page, signing out, cl
 products list is a table or cards (remembered per browser) with an "in the shop" switch on every
 product. The overview counts through the API and charts the paid revenue of the last 12 months by
 the month of the order (`app/revenue.ts`). Every `UFormField` keeps a line free for its message
-(`vite.config.ts`), so a message that appears or goes never moves a button from under the pointer.
+(`vite.config.ts`: padding while none shows, the help or error text when one does), so a one-line
+message that appears or goes never moves a button from under the pointer; a longer one wraps rather
+than being cut. Pages use the panel's full width (only an intro paragraph stays narrow). A form
+with photos sits in two columns with its save bar last, below the photos on a phone; an e-mail or
+legal text's preview stays beside its form on a wide screen, scrolling on its own.
 The sidebar's "Nastavení" group holds the shop's settings (Doprava, Platby, E-maily,
 Prodávající, Texty webu, Právní texty: the shipping and payment methods, the e-mail texts with a
 live preview in a sandboxed `iframe`, the seller's details, the website's texts in Czech and
 English side by side, and per legal document its published versions and
 one draft, edited beside a preview the domain's parser renders with today's seller, published
 after a confirmation); it is not on the phone's bottom bar, only in the slide-over.
+The bottom bar holds Přehled, Objednávky, Produkty, Recenze (with the pending count) and "Více",
+which opens the slide-over with the rest (Kategorie, Galerie, the settings).
 "Recenze" (`pages/ReviewsPage.vue`, `app/reviews.ts`) lists the reviews by status (Ke schválení,
 Zveřejněné, Skryté) as cards to publish, hide with a reason, answer or delete; the sidebar and the
 overview count the pending ones, and a delivered order's detail shows its review or "Požádat o
-recenzi" (`components/OrderReviewCard.vue`). Like the settings, it is only in the phone's slide-over.
+recenzi" (`components/OrderReviewCard.vue`).
 `vercel.json` sends a Content-Security-Policy that allows only the admin's own scripts (hence
 `public/color-scheme.js` instead of an inline script) and API calls only to `*.up.railway.app`.
 The admin installs as an app (PWA): `public/manifest.webmanifest`, the icons drawn by

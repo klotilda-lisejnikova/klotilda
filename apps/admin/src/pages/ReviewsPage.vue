@@ -160,7 +160,7 @@ function hide() {
   />
 
   <UAlert v-if="isError" title="Recenze se nepodařilo načíst." color="error" variant="soft" />
-  <div v-else-if="isPending" class="max-w-3xl space-y-3">
+  <div v-else-if="isPending" class="space-y-3">
     <USkeleton v-for="line in 3" :key="line" class="h-36 w-full" />
   </div>
   <p v-else-if="reviews.length === 0" class="py-10 text-center text-sm text-muted">
@@ -173,7 +173,7 @@ function hide() {
     }}
   </p>
 
-  <ul v-else class="max-w-3xl space-y-3">
+  <ul v-else class="grid items-start gap-3 xl:grid-cols-2">
     <li
       v-for="review in reviews"
       :key="review.id"

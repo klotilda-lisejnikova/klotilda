@@ -12,14 +12,15 @@ export default defineConfig({
         colors: { primary: 'moss', secondary: 'violet', neutral: 'stone' },
         // Cards rounder, with a hairline shadow, as in shadcn.
         card: { slots: { root: 'rounded-xl shadow-xs' } },
-        // Every field keeps a line free under it for its error or help text. A message that
-        // appears or goes (a number committed on blur, say) then never moves the save button
-        // away from under the pointer mid-click.
+        // Every field keeps a line free under it for its error or help text: the padding when
+        // neither shows, the message itself when one does. A one-line message that appears or goes
+        // (a number committed on blur, say) then never moves the save button away from under the
+        // pointer mid-click; a longer one wraps rather than being cut, and moves what is below.
         formField: {
           slots: {
-            root: 'pb-6',
-            error: 'absolute inset-x-0 top-full mt-1 truncate',
-            help: 'absolute inset-x-0 top-full mt-1 truncate',
+            root: 'pb-6 has-[>div>[data-slot=error]]:pb-0 has-[>div>[data-slot=help]]:pb-0',
+            error: 'mt-1',
+            help: 'mt-1',
           },
         },
       },

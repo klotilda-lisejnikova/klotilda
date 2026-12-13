@@ -61,7 +61,7 @@ const inUse = (category: Category) => {
 function describeUsage(category: Category): string {
   const counts = usage.value?.[category.id];
   if (!counts) return '';
-  if (counts.products + counts.gallery === 0) return 'prázdná';
+  if (counts.products + counts.gallery === 0) return 'Prázdná';
   const products = plural(counts.products, 'produkt', 'produkty', 'produktů');
   return counts.gallery ? `${products} · ${counts.gallery} v galerii` : products;
 }
@@ -168,15 +168,15 @@ const remove = useMutation({
   </p>
 
   <UAlert v-if="isError" title="Kategorie se nepodařilo načíst." color="error" variant="soft" />
-  <div v-else-if="isPending" class="max-w-3xl space-y-2">
+  <div v-else-if="isPending" class="space-y-2">
     <USkeleton v-for="line in 3" :key="line" class="h-16 w-full" />
   </div>
-  <UCard v-else-if="categories.length === 0" class="max-w-3xl text-center text-sm text-muted">
+  <UCard v-else-if="categories.length === 0" class="text-center text-sm text-muted">
     Zatím žádné kategorie.
   </UCard>
   <ul
     v-else
-    class="max-w-3xl divide-y divide-default overflow-hidden rounded-lg bg-default ring ring-default"
+    class="divide-y divide-default overflow-hidden rounded-lg bg-default ring ring-default"
     @dragover.prevent
     @drop.prevent
   >
@@ -229,9 +229,8 @@ const remove = useMutation({
               · {{ category.name_en }}
             </span>
           </p>
-          <p class="text-xs break-words text-muted">
-            <code>?category={{ category.slug }}</code>
-            <template v-if="describeUsage(category)"> · {{ describeUsage(category) }}</template>
+          <p v-if="describeUsage(category)" class="text-xs break-words text-muted">
+            {{ describeUsage(category) }}
           </p>
         </div>
 

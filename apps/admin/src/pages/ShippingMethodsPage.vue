@@ -181,15 +181,15 @@ const remove = useMutation({
     color="error"
     variant="soft"
   />
-  <div v-else-if="isPending" class="max-w-3xl space-y-2">
+  <div v-else-if="isPending" class="space-y-2">
     <USkeleton v-for="line in 3" :key="line" class="h-16 w-full" />
   </div>
-  <UCard v-else-if="methods.length === 0" class="max-w-3xl text-center text-sm text-muted">
+  <UCard v-else-if="methods.length === 0" class="text-center text-sm text-muted">
     Zatím žádná doprava. Bez ní nejde objednat.
   </UCard>
   <ul
     v-else
-    class="max-w-3xl divide-y divide-default overflow-hidden rounded-lg bg-default ring ring-default"
+    class="divide-y divide-default overflow-hidden rounded-lg bg-default ring ring-default"
     @dragover.prevent
     @drop.prevent
   >
@@ -243,7 +243,7 @@ const remove = useMutation({
             </span>
           </p>
           <p class="text-xs break-words text-muted">
-            {{ SHIPPING_KIND_LABELS[method.kind] }} · <code>{{ method.code }}</code>
+            {{ SHIPPING_KIND_LABELS[method.kind] }}
             <template v-if="method.trackingUrl"> · se sledováním zásilky</template>
           </p>
         </div>

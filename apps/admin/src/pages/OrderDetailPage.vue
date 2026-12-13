@@ -326,7 +326,7 @@ async function copy(text: string, what: string) {
       <UCard>
         <template #header><h2 class="font-semibold">Historie</h2></template>
         <p v-if="history.length === 0" class="text-sm text-muted">
-          Objednávka je starší než historie; zatím tu nic není.
+          Historie se začala zapisovat až po této objednávce.
         </p>
         <ol v-else class="space-y-4">
           <li v-for="(event, index) in history" :key="index" class="flex gap-3 text-sm">

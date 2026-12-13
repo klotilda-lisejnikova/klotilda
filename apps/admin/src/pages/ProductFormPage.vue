@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { computed, reactive, watch } from 'vue';
+import { computed, nextTick, reactive, watch } from 'vue';
 import { useToast } from '@nuxt/ui/composables';
-import { useRouter } from 'vue-router';
+import { useRoute, useRouter } from 'vue-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { DEFAULT_STOCK_COUNT, productFields } from '@klotilda/domain';
 import type { ProductWithImages } from '@klotilda/domain';
@@ -88,6 +88,19 @@ watch(product, (loaded) => changes.load(loaded ? toForm(loaded) : { ...EMPTY_FOR
   immediate: true,
 });
 
+/** A product just created opens on its photos, the next thing it needs. */
+const PHOTOS_HASH = '#fotky';
+const route = useRoute();
+watch(
+  () => Boolean(product.value) && route.hash === PHOTOS_HASH,
+  async (showPhotos) => {
+    if (!showPhotos) return;
+    await nextTick();
+    document.querySelector(PHOTOS_HASH)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  },
+  { immediate: true }
+);
+
 /** The form's values as the API takes them. */
 function toValues(values: ProductForm) {
   return {
@@ -111,7 +124,7 @@ const save = useMutation({
     const title = isNew.value ? 'Uloženo. Teď můžete přidat fotky.' : 'Uloženo';
     toast.add({ title, color: 'success' });
     if (isNew.value) {
-      await router.replace({ name: 'product', params: { id: saved.id } });
+      await router.replace({ name: 'product', params: { id: saved.id }, hash: PHOTOS_HASH });
     } else {
       await refetch();
     }
@@ -149,18 +162,21 @@ function photosChanged() {
   </PageHeader>
 
   <UAlert v-if="isError" title="Produkt se nepodařilo načíst." color="error" variant="soft" />
-  <div v-else-if="!isNew && !product" class="grid max-w-5xl gap-4 lg:grid-cols-5" aria-busy="true">
+  <div v-else-if="!isNew && !product" class="grid gap-4 lg:grid-cols-5" aria-busy="true">
     <USkeleton class="h-96 lg:col-span-3" />
     <USkeleton class="h-64 lg:col-span-2" />
   </div>
-  <div v-else class="grid max-w-5xl gap-4 lg:grid-cols-5">
-    <UForm
-      :schema="schema"
-      :state="form"
-      :validate-on="VALIDATE_ON"
-      class="space-y-4 lg:col-span-3"
-      @submit="save.mutate({ ...form })"
-    >
+  <!-- One form around both columns, so the save bar comes last and stays in view on a phone
+       too, below the photos. -->
+  <UForm
+    v-else
+    :schema="schema"
+    :state="form"
+    :validate-on="VALIDATE_ON"
+    class="grid items-start gap-4 lg:grid-cols-5 lg:grid-rows-[auto_1fr]"
+    @submit="save.mutate({ ...form })"
+  >
+    <div class="space-y-4 lg:col-span-3">
       <UCard>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <UFormField label="Název" name="name_cs" required>
@@ -197,16 +213,9 @@ function photosChanged() {
           class="mt-4"
         />
       </UCard>
+    </div>
 
-      <SaveBar
-        :dirty="changes.dirty.value"
-        :saving="save.isPending.value"
-        :cancel-to="listLink"
-        :is-new="isNew"
-      />
-    </UForm>
-
-    <UCard class="lg:col-span-2">
+    <UCard id="fotky" class="scroll-mt-4 lg:col-span-2 lg:row-span-2">
       <template #header><h2 class="font-semibold">Fotky</h2></template>
       <PhotoManager
         v-if="product"
@@ -217,5 +226,13 @@ function photosChanged() {
       />
       <p v-else class="text-sm text-muted">Fotky přidáte, jakmile produkt uložíte.</p>
     </UCard>
-  </div>
+
+    <SaveBar
+      class="lg:col-span-3"
+      :dirty="changes.dirty.value"
+      :saving="save.isPending.value"
+      :cancel-to="listLink"
+      :is-new="isNew"
+    />
+  </UForm>
 </template>
