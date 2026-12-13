@@ -144,6 +144,34 @@ watch(
   { immediate: true }
 );
 onBeforeUnmount(() => clearTimeout(previewTimer));
+
+/** The preview frame's height: the e-mail's own, once it has loaded. */
+const previewHeight = ref('36rem');
+let previewFrame: HTMLIFrameElement | undefined;
+/** The width last measured at: a change of height alone (our own resize) needs no new measure. */
+let frameWidth = 0;
+
+/** Sizes the frame to the e-mail it shows, again whenever the frame's width changes. */
+function fitPreview(event: Event) {
+  previewFrame = event.target as HTMLIFrameElement;
+  frameWidth = previewFrame.clientWidth;
+  measurePreview();
+  frameObserver.disconnect();
+  frameObserver.observe(previewFrame);
+}
+
+/** The e-mail's own height: its root box, which (unlike its scroll height) ignores the frame's. */
+function measurePreview() {
+  const content = previewFrame?.contentDocument?.documentElement;
+  if (content) previewHeight.value = `${content.offsetHeight}px`;
+}
+
+const frameObserver = new ResizeObserver(() => {
+  if (!previewFrame || previewFrame.clientWidth === frameWidth) return;
+  frameWidth = previewFrame.clientWidth;
+  requestAnimationFrame(measurePreview);
+});
+onBeforeUnmount(() => frameObserver.disconnect());
 </script>
 
 <template>
@@ -157,11 +185,11 @@ onBeforeUnmount(() => clearTimeout(previewTimer));
     color="warning"
     variant="soft"
   />
-  <div v-else-if="!template" class="grid max-w-6xl gap-4 lg:grid-cols-2" aria-busy="true">
+  <div v-else-if="!template" class="grid gap-4 lg:grid-cols-2" aria-busy="true">
     <USkeleton class="h-96" />
     <USkeleton class="h-96" />
   </div>
-  <div v-else class="grid max-w-6xl items-start gap-4 lg:grid-cols-2">
+  <div v-else class="grid items-start gap-4 lg:grid-cols-2">
     <UForm
       :schema="schema"
       :state="form"
@@ -231,7 +259,11 @@ onBeforeUnmount(() => clearTimeout(previewTimer));
       />
     </UForm>
 
-    <UCard class="lg:sticky lg:top-4">
+    <!-- On a wide screen the preview stays beside the form, scrolling on its own. -->
+    <UCard
+      class="lg:sticky lg:top-0 lg:flex lg:max-h-[calc(100dvh-7rem)] lg:flex-col"
+      :ui="{ body: 'lg:min-h-0 lg:flex-1 lg:overflow-y-auto' }"
+    >
       <template #header>
         <h2 class="font-semibold">Náhled</h2>
         <p class="text-xs text-muted">S ukázkovou objednávkou, tak jak e-mail odejde.</p>
@@ -245,15 +277,18 @@ onBeforeUnmount(() => clearTimeout(previewTimer));
       />
       <template v-if="preview">
         <p class="mb-3 text-sm">
-          <span class="text-muted">Předmět:</span>
+          <span class="text-muted">Předmět:</span>{{ ' ' }}
           <span class="font-medium text-highlighted">{{ preview.subject }}</span>
         </p>
-        <!-- The API's HTML, isolated: no scripts, no access to the admin. -->
+        <!-- The API's HTML, isolated: no scripts run in it. Same origin only so the page can read
+             its height and show the whole e-mail without a second scrollbar. -->
         <iframe
           :srcdoc="preview.html"
-          sandbox=""
+          sandbox="allow-same-origin"
           title="Náhled e-mailu"
-          class="h-[36rem] w-full rounded-md bg-white ring ring-default"
+          class="w-full rounded-md bg-white ring ring-default"
+          :style="{ height: previewHeight }"
+          @load="fitPreview"
         />
       </template>
       <USkeleton v-else-if="!previewError" class="h-[36rem] w-full" />
