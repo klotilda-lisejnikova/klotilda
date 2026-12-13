@@ -4,23 +4,20 @@ import { useToast } from '@nuxt/ui/composables';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { GALLERY_ROWS } from '@klotilda/domain';
 import type { GalleryItemWithImages, GalleryRow } from '@klotilda/domain';
-import type { PaginatedResponse } from '@eleansphere/entity-core';
 import PageHeader from '@/components/PageHeader.vue';
 import { fileUrl, services } from '@/app/api';
 import { describeError } from '@/app/errors';
+import { fetchGallery, GALLERY_QUERY_KEY } from '@/app/gallery';
+import type { GalleryPage } from '@/app/gallery';
 import { focusMoveButton, moveButtonKey, moveItem, useDragReorder } from '@/app/reorder';
 import type { MoveDirection } from '@/app/reorder';
-
-type GalleryPage = PaginatedResponse<GalleryItemWithImages>;
-
-const GALLERY_QUERY_KEY = ['gallery'];
 
 const toast = useToast();
 const queryClient = useQueryClient();
 
 const { data, isPending, isError } = useQuery({
   queryKey: GALLERY_QUERY_KEY,
-  queryFn: () => services.gallery.getAll() as Promise<GalleryPage>,
+  queryFn: fetchGallery,
 });
 
 /** The gallery as the landing page lays it out: row by row, each in the order set. */
