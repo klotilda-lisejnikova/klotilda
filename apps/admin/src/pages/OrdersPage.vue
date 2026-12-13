@@ -226,7 +226,19 @@ function reportBulkOutcome({ done, failed, emailFailed }: BulkOutcome) {
     <USkeleton v-for="line in 5" :key="line" class="h-16 w-full" />
   </div>
   <UCard v-else-if="orders.length === 0" class="text-center text-sm text-muted">
-    {{ search ? 'Nic nenalezeno.' : 'Tady teď nic není.' }}
+    <template v-if="search">Nic nenalezeno.</template>
+    <template v-else-if="stage.value === 'all'">Zatím žádná objednávka.</template>
+    <template v-else>
+      <p>Tady teď nic není.</p>
+      <UButton
+        label="Zobrazit všechny objednávky"
+        color="neutral"
+        variant="soft"
+        trailing-icon="i-lucide-arrow-right"
+        class="mt-3"
+        @click="selectStage('all')"
+      />
+    </template>
   </UCard>
   <!-- Phones: one line per order. -->
   <ul

@@ -111,13 +111,14 @@ function submit() {
   </p>
 
   <UAlert v-if="isError" title="Texty se nepodařilo načíst." color="error" variant="soft" />
-  <USkeleton v-else-if="isPending" class="h-96 max-w-4xl" />
-  <form v-else class="max-w-4xl space-y-4" @submit.prevent="submit">
+  <USkeleton v-else-if="isPending" class="h-96" />
+  <form v-else class="space-y-4" @submit.prevent="submit">
     <UCard v-for="[section, keys] in sections" :key="section">
       <template #header>
         <h2 class="font-semibold">{{ section }}</h2>
       </template>
-      <div class="space-y-5">
+      <!-- Each field keeps its own line for a message below it: that is the gap between them. -->
+      <div class="space-y-1">
         <div v-for="key in keys" :key="key">
           <UAlert
             v-if="!byKey.has(key)"

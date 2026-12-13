@@ -11,6 +11,7 @@ import PhotoManager from '@/components/PhotoManager.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import { services } from '@/app/api';
 import { describeError } from '@/app/errors';
+import { fetchGallery, GALLERY_QUERY_KEY } from '@/app/gallery';
 import { emptyToNull, pick } from '@/app/form-values';
 import { NO_CATEGORY, toCategoryChoice, toCategoryId, useCategories } from '@/app/categories';
 import { useUnsavedChanges } from '@/app/unsaved-changes';
@@ -23,7 +24,6 @@ interface GalleryForm {
   title_en: string;
   categoryId: string;
   row: GalleryRow;
-  sortOrder: number;
   active: boolean;
 }
 
@@ -32,7 +32,6 @@ const EMPTY_FORM: GalleryForm = {
   title_en: '',
   categoryId: NO_CATEGORY,
   row: GALLERY_ROWS[0],
-  sortOrder: 0,
   active: true,
 };
 
@@ -49,8 +48,11 @@ const rowItems = GALLERY_ROWS.map((row) => ({ value: row, label: `${row}. řada`
 const form = reactive<GalleryForm>({ ...EMPTY_FORM });
 const changes = useUnsavedChanges(form);
 
-/** The category is picked from a list that also offers "none", so the form doesn't check it. */
-const { categoryId: _categoryId, ...checkedFields } = galleryItemFields;
+/**
+ * The category is picked from a list that also offers "none", so the form doesn't check it; the
+ * place in the row is set by dragging in the gallery, not here.
+ */
+const { categoryId: _categoryId, sortOrder: _sortOrder, ...checkedFields } = galleryItemFields;
 const schema = computed(() => formSchema(checkedFields, isNew.value ? 'create' : 'patch'));
 
 /** The form's values as the API takes them. */
@@ -78,7 +80,6 @@ function toForm(loaded: GalleryItemWithImages): GalleryForm {
     title_en: loaded.title_en ?? '',
     categoryId: toCategoryChoice(loaded.categoryId),
     row: loaded.row,
-    sortOrder: loaded.sortOrder,
     active: loaded.active,
   };
 }
@@ -87,17 +88,35 @@ watch(item, (loaded) => changes.load(loaded ? toForm(loaded) : { ...EMPTY_FORM }
   immediate: true,
 });
 
-/** Saves the form as it was when sent: a new picture whole, an existing one only what changed. */
+/** The place after the last picture of `row`: where a new picture, or one moved there, goes. */
+async function resolveEndOfRow(row: GalleryRow): Promise<number> {
+  // Fresh, not the list as the gallery page last saw it: another tab may have added since.
+  const gallery = await queryClient.fetchQuery({
+    queryKey: GALLERY_QUERY_KEY,
+    queryFn: fetchGallery,
+    staleTime: 0,
+  });
+  const others = gallery.data.filter((other) => other.row === row && other.id !== props.id);
+  return Math.max(-1, ...others.map((other) => other.sortOrder)) + 1;
+}
+
+/**
+ * Saves the form as it was when sent: a new picture whole, an existing one only what changed.
+ * A new picture, or one moved to the other row, goes to the end of its row.
+ */
 const save = useMutation({
-  mutationFn: (sent: GalleryForm) => {
+  mutationFn: async (sent: GalleryForm) => {
     const values = toValues(sent);
-    return props.id
-      ? services.gallery.update(props.id, pick(values, changes.changed.value))
-      : services.gallery.create(values);
+    if (!props.id) {
+      return services.gallery.create({ ...values, sortOrder: await resolveEndOfRow(sent.row) });
+    }
+    const changed = pick(values, changes.changed.value);
+    const moved = 'row' in changed ? { sortOrder: await resolveEndOfRow(sent.row) } : {};
+    return services.gallery.update(props.id, { ...changed, ...moved });
   },
   onSuccess: async (saved, sent) => {
     changes.markSaved(sent);
-    void queryClient.invalidateQueries({ queryKey: ['gallery'] });
+    void queryClient.invalidateQueries({ queryKey: GALLERY_QUERY_KEY });
     const title = isNew.value ? 'Uloženo. Teď nahrajte fotku.' : 'Uloženo';
     toast.add({ title, color: 'success' });
     if (isNew.value) {
@@ -113,7 +132,7 @@ const remove = useMutation({
   mutationFn: () => services.gallery.delete(props.id!),
   onSuccess: async () => {
     changes.markSaved();
-    void queryClient.invalidateQueries({ queryKey: ['gallery'] });
+    void queryClient.invalidateQueries({ queryKey: GALLERY_QUERY_KEY });
     toast.add({ title: 'Smazáno', color: 'success' });
     await router.push({ name: 'gallery' });
   },
@@ -122,7 +141,7 @@ const remove = useMutation({
 
 function photoChanged() {
   void refetch();
-  void queryClient.invalidateQueries({ queryKey: ['gallery'] });
+  void queryClient.invalidateQueries({ queryKey: GALLERY_QUERY_KEY });
 }
 </script>
 
@@ -142,18 +161,20 @@ function photoChanged() {
   </PageHeader>
 
   <UAlert v-if="isError" title="Fotku se nepodařilo načíst." color="error" variant="soft" />
-  <div v-else-if="!isNew && !item" class="grid max-w-5xl gap-4 lg:grid-cols-5" aria-busy="true">
+  <div v-else-if="!isNew && !item" class="grid gap-4 lg:grid-cols-5" aria-busy="true">
     <USkeleton class="h-80 lg:col-span-3" />
     <USkeleton class="h-64 lg:col-span-2" />
   </div>
-  <div v-else class="grid max-w-5xl gap-4 lg:grid-cols-5">
-    <UForm
-      :schema="schema"
-      :state="form"
-      :validate-on="VALIDATE_ON"
-      class="space-y-4 lg:col-span-3"
-      @submit="save.mutate({ ...form })"
-    >
+  <!-- One form around both columns, so the save bar comes last, below the photo on a phone. -->
+  <UForm
+    v-else
+    :schema="schema"
+    :state="form"
+    :validate-on="VALIDATE_ON"
+    class="grid items-start gap-4 lg:grid-cols-5 lg:grid-rows-[auto_1fr]"
+    @submit="save.mutate({ ...form })"
+  >
+    <div class="lg:col-span-3">
       <UCard>
         <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <UFormField label="Název" name="title_cs" required>
@@ -165,11 +186,8 @@ function photoChanged() {
           <UFormField label="Kategorie" name="categoryId" help="Jen štítek u fotky.">
             <USelect v-model="form.categoryId" :items="categoryItems" class="w-full" />
           </UFormField>
-          <UFormField label="Řada" name="row">
+          <UFormField label="Řada" name="row" help="Na konec řady; pořadí změníte v galerii.">
             <USelect v-model="form.row" :items="rowItems" class="w-full" />
-          </UFormField>
-          <UFormField label="Pořadí v řadě" name="sortOrder" help="Nižší číslo je dřív.">
-            <UInputNumber v-model="form.sortOrder" :min="0" class="w-full" />
           </UFormField>
         </div>
         <USwitch
@@ -179,15 +197,9 @@ function photoChanged() {
           class="mt-4"
         />
       </UCard>
-      <SaveBar
-        :dirty="changes.dirty.value"
-        :saving="save.isPending.value"
-        :cancel-to="{ name: 'gallery' }"
-        :is-new="isNew"
-      />
-    </UForm>
+    </div>
 
-    <UCard class="lg:col-span-2">
+    <UCard class="lg:col-span-2 lg:row-span-2">
       <template #header><h2 class="font-semibold">Fotka</h2></template>
       <PhotoManager
         v-if="item"
@@ -199,5 +211,13 @@ function photoChanged() {
       />
       <p v-else class="text-sm text-muted">Fotku nahrajete, jakmile položku uložíte.</p>
     </UCard>
-  </div>
+
+    <SaveBar
+      class="lg:col-span-3"
+      :dirty="changes.dirty.value"
+      :saving="save.isPending.value"
+      :cancel-to="{ name: 'gallery' }"
+      :is-new="isNew"
+    />
+  </UForm>
 </template>

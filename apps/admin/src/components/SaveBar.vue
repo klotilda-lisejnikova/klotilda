@@ -25,6 +25,8 @@ defineProps<{
       <span v-else-if="!isNew" class="text-muted">Vše uloženo</span>
     </p>
     <UButton :to="cancelTo" label="Zrušit" color="neutral" variant="ghost" />
+    <!-- The page's next step after saving, such as publishing. -->
+    <slot />
     <UButton
       type="submit"
       label="Uložit"

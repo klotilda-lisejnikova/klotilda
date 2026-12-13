@@ -92,17 +92,17 @@ const save = useMutation({
     color="warning"
     variant="soft"
   />
-  <USkeleton v-else-if="!seller" class="h-96 max-w-2xl" />
+  <USkeleton v-else-if="!seller" class="h-96" />
   <UForm
     v-else
     :schema="schema"
     :state="form"
     :validate-on="VALIDATE_ON"
-    class="max-w-2xl space-y-4"
+    class="grid items-start gap-4 lg:grid-cols-5 lg:grid-rows-[auto_1fr]"
     @submit="save.mutate({ ...form })"
   >
-    <UCard>
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+    <UCard class="lg:col-span-3">
+      <div class="grid grid-cols-1 gap-x-4 gap-y-1 sm:grid-cols-2">
         <UFormField label="Jméno" name="name" required class="sm:col-span-2">
           <UInput v-model="form.name" class="w-full" />
         </UFormField>
@@ -127,9 +127,11 @@ const save = useMutation({
           <UInput v-model="form.registration" class="w-full" />
         </UFormField>
       </div>
-      <p class="mt-4 text-sm text-muted">
-        Pod e-maily a v patičce webu: <span class="text-highlighted">{{ line }}</span>
-      </p>
+    </UCard>
+    <UCard class="lg:col-span-2 lg:row-span-2">
+      <template #header><h2 class="font-semibold">Na webu</h2></template>
+      <p class="text-sm text-muted">Pod e-maily a v patičce webu:</p>
+      <p class="mt-1 text-sm text-highlighted">{{ line }}</p>
       <USwitch
         v-model="form.complete"
         label="Údaje jsou úplné"
@@ -138,6 +140,7 @@ const save = useMutation({
       />
     </UCard>
     <SaveBar
+      class="lg:col-span-3"
       :dirty="changes.dirty.value"
       :saving="save.isPending.value"
       :cancel-to="{ name: 'overview' }"

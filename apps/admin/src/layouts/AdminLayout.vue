@@ -18,9 +18,9 @@ interface NavItem {
   label: string;
   icon: string;
   exact?: boolean;
-  /** Under "Nastavení" in the sidebar; not on the phone's bottom bar, which holds five. */
+  /** Under "Nastavení" in the sidebar; on the phone only in the slide-over. */
   settings?: boolean;
-  /** A section the bottom bar has no slot for: on the phone only in the slide-over. */
+  /** A section the bottom bar has no slot for: on the phone only in the slide-over ("Více"). */
   notOnBottomBar?: boolean;
   /** A count shown beside the label, when there is one. */
   badge?: () => number | undefined;
@@ -39,13 +39,12 @@ const NAV_ITEMS: NavItem[] = [
   },
   { to: { name: 'orders' }, label: 'Objednávky', icon: 'i-lucide-receipt' },
   { to: { name: 'products' }, label: 'Produkty', icon: 'i-lucide-package' },
-  { to: { name: 'categories' }, label: 'Kategorie', icon: 'i-lucide-tags' },
-  { to: { name: 'gallery' }, label: 'Galerie', icon: 'i-lucide-images' },
+  { to: { name: 'categories' }, label: 'Kategorie', icon: 'i-lucide-tags', notOnBottomBar: true },
+  { to: { name: 'gallery' }, label: 'Galerie', icon: 'i-lucide-images', notOnBottomBar: true },
   {
     to: { name: 'reviews' },
     label: 'Recenze',
     icon: 'i-lucide-star',
-    notOnBottomBar: true,
     badge: () => pendingReviews.value || undefined,
   },
   { to: { name: 'shipping-methods' }, label: 'Doprava', icon: 'i-lucide-truck', settings: true },
@@ -74,6 +73,9 @@ function isCurrent(item: NavItem): boolean {
 
 /** The sidebar as a slide-over on phones and tablets. */
 const sidebarOpen = ref(false);
+
+/** The bottom bar's "Více" is lit on the pages only the slide-over leads to. */
+const isElsewhere = computed(() => !BOTTOM_BAR_ITEMS.some(isCurrent));
 
 function toNavigationItem(item: NavItem): NavigationMenuItem {
   return {
@@ -253,10 +255,27 @@ const accountMenu = computed<DropdownMenuItem[][]>(() => [
           :aria-current="isCurrent(item) ? 'page' : undefined"
           @click="navigate"
         >
-          <UIcon :name="item.icon" class="size-5" />
+          <span class="relative">
+            <UIcon :name="item.icon" class="block size-5" />
+            <span
+              v-if="item.badge?.()"
+              class="absolute -top-1.5 -right-2.5 min-w-4 rounded-full bg-primary px-1 text-center text-[0.6rem] leading-4 font-semibold text-inverted"
+            >
+              {{ item.badge() }}
+            </span>
+          </span>
           {{ item.label }}
         </a>
       </RouterLink>
+      <button
+        type="button"
+        class="flex flex-col items-center gap-0.5 py-2 text-[0.65rem]"
+        :class="isElsewhere ? 'text-primary' : 'text-muted'"
+        @click="sidebarOpen = true"
+      >
+        <UIcon name="i-lucide-menu" class="size-5" />
+        Více
+      </button>
     </nav>
   </UDashboardGroup>
 </template>

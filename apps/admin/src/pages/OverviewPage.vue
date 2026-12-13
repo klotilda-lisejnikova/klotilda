@@ -97,6 +97,15 @@ const soldOut = useQuery({
 // ── Reviews ─────────────────────────────────────────────────────────
 const { data: pendingReviews } = usePendingReviewCount();
 
+// ── Lists ───────────────────────────────────────────────────────────
+/** The orders waiting for something, a list each; an empty one shows only as its tile's zero. */
+const orderLists = computed(() =>
+  [
+    { title: 'Čeká na platbu', query: awaitingPayment, stage: AWAITING_PAYMENT.value },
+    { title: 'K odeslání', query: toPrepare, stage: TO_PREPARE.value },
+  ].filter((list) => !list.query.isSuccess.value || list.query.data.value?.data.length)
+);
+
 // ── Tiles ───────────────────────────────────────────────────────────
 const FAILED_HINT = 'Nepodařilo se načíst';
 
@@ -161,19 +170,12 @@ const stats = computed(() => [
     ]"
   />
 
-  <div class="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+  <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
     <StatTile v-for="stat in stats" :key="stat.icon" v-bind="stat" />
   </div>
 
-  <div class="grid gap-4 lg:grid-cols-2 lg:items-start">
-    <UCard
-      v-for="list in [
-        { title: 'Čeká na platbu', query: awaitingPayment, stage: AWAITING_PAYMENT.value },
-        { title: 'K odeslání', query: toPrepare, stage: TO_PREPARE.value },
-      ]"
-      :key="list.title"
-      :ui="{ body: 'p-0 sm:p-0' }"
-    >
+  <div v-if="orderLists.length" class="mt-4 grid gap-4 lg:grid-cols-2 lg:items-start">
+    <UCard v-for="list in orderLists" :key="list.title" :ui="{ body: 'p-0 sm:p-0' }">
       <template #header>
         <div class="flex items-center justify-between">
           <h2 class="font-semibold">{{ list.title }}</h2>
@@ -191,14 +193,8 @@ const stats = computed(() => [
       <p v-else-if="list.query.isError.value" class="px-4 py-6 text-center text-sm text-error">
         Objednávky se nepodařilo načíst.
       </p>
-      <p
-        v-else-if="!list.query.data.value?.data.length"
-        class="px-4 py-6 text-center text-sm text-muted"
-      >
-        Nic tu nečeká.
-      </p>
       <ul v-else class="divide-y divide-default">
-        <li v-for="order in list.query.data.value.data" :key="order.id">
+        <li v-for="order in list.query.data.value?.data" :key="order.id">
           <RouterLink
             :to="{ name: 'order', params: { id: order.id } }"
             class="flex items-center gap-3 px-4 py-3 hover:bg-elevated"

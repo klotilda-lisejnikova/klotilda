@@ -17,12 +17,12 @@ const { byDocument, isPending, isError } = useLegalVersions();
   </p>
 
   <UAlert v-if="isError" title="Právní texty se nepodařilo načíst." color="error" variant="soft" />
-  <div v-else-if="isPending" class="max-w-3xl space-y-2">
+  <div v-else-if="isPending" class="space-y-2">
     <USkeleton v-for="line in 3" :key="line" class="h-16 w-full" />
   </div>
   <ul
     v-else
-    class="max-w-3xl divide-y divide-default overflow-hidden rounded-lg bg-default ring ring-default"
+    class="divide-y divide-default overflow-hidden rounded-lg bg-default ring ring-default"
   >
     <li
       v-for="document in LEGAL_DOCUMENTS"
