@@ -1,6 +1,7 @@
 import { createVerifyToken, validateFields, ValidationError } from '@eleansphere/be-core';
 import type { ProjectPlugin } from '@eleansphere/be-core';
 import {
+  CANCEL_NOTICE_DAYS,
   EMAIL_TEMPLATE_KEYS,
   EMAIL_TEMPLATE_PREVIEW_ROUTE,
   emailTemplateFields,
@@ -19,8 +20,11 @@ import {
   newReviewEmail,
   orderActionEmail,
   orderReceivedEmail,
+  paymentOverdueEmail,
 } from './order-emails';
 import type { ActionDetails, PlacedOrder } from './order-emails';
+
+const DAY_MS = 86_400_000;
 
 export interface EmailPreviewPluginOptions {
   registry: ModelRegistry;
@@ -64,6 +68,8 @@ function sampleDetails(siteUrl: string): ActionDetails {
   };
 }
 
+const sampleCancelsAt = () => new Date(Date.now() + CANCEL_NOTICE_DAYS * DAY_MS);
+
 const SAMPLE_REVIEW = {
   rating: 5,
   authorName: 'Jana N.',
@@ -101,6 +107,7 @@ function previewContent(
   if (key === 'order-received') return orderReceivedEmail(order, bankAccount.display, text);
   if (key === 'new-order') return newOrderEmail(order, text);
   if (key === 'new-review') return newReviewEmail(order, SAMPLE_REVIEW, text);
+  if (key === 'payment-overdue') return paymentOverdueEmail(order, sampleCancelsAt(), text);
   return orderActionEmail(key, order, sampleDetails(siteUrl), text);
 }
 

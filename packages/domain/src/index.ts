@@ -80,6 +80,14 @@ export {
 } from './entities/gallery-item';
 export { galleryItemFields } from './entities/gallery-item/fields';
 export {
+  AWAITING_TRANSFER,
+  awaitsTransfer,
+  CANCEL_NOTICE_DAYS,
+  holdsPieces,
+  PAYMENT_DUE_DAYS,
+  unpaidOrderCancelsAt,
+  unpaidOrderStep,
+  type UnpaidOrder,
   applyAction,
   availableActions,
   CHECKOUT_PATH,

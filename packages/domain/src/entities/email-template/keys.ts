@@ -1,7 +1,8 @@
 /**
  * The e-mails the API sends by itself, one `EmailTemplate` row each. Six are named after the
  * order action that sends them (`mark-delivered` invites the customer to review the order);
- * `new-review` tells the artist a review waits for her.
+ * `new-review` tells the artist a review waits for her, `payment-overdue` that an unpaid order is
+ * about to be cancelled.
  */
 export const EMAIL_TEMPLATE_KEYS = [
   'order-received',
@@ -13,6 +14,7 @@ export const EMAIL_TEMPLATE_KEYS = [
   'cancel',
   'mark-refunded',
   'new-review',
+  'payment-overdue',
 ] as const;
 export type EmailTemplateKey = (typeof EMAIL_TEMPLATE_KEYS)[number];
 

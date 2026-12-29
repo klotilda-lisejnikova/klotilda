@@ -1,6 +1,6 @@
 import { reviewEntity } from '@klotilda/domain';
 import type { ActionDetails } from '../emails/order-emails';
-import type { ModelRegistry } from '../models-registry';
+import type { ModelReader } from '../models-registry';
 import { createReviewLink } from './review-link';
 
 /** What signs the links and where they lead. */
@@ -10,7 +10,7 @@ export interface ReviewLinkSettings {
 }
 
 /** Whether the order has its review already: one order, one review. */
-export async function hasReview(registry: ModelRegistry, orderId: string): Promise<boolean> {
+export async function hasReview(registry: ModelReader, orderId: string): Promise<boolean> {
   const review = await registry.get(reviewEntity.config.name).findOne({ where: { orderId } });
   return review !== null;
 }
@@ -20,7 +20,7 @@ export async function hasReview(registry: ModelRegistry, orderId: string): Promi
  * once the order has its review.
  */
 export async function resolveReviewInvitation(
-  registry: ModelRegistry,
+  registry: ModelReader,
   settings: ReviewLinkSettings,
   orderId: string,
   now = new Date()

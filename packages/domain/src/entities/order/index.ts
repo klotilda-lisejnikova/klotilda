@@ -7,6 +7,7 @@ import { ORDER_ACTION_ROUTE } from './workflow';
 import type { OrderAction, OrderActionRequest } from './workflow';
 
 export * from './workflow';
+export * from './unpaid';
 
 export const ORDERS_PATH = '/api/orders';
 /** Where the shop places an order: public, and the only way an order comes to be. */

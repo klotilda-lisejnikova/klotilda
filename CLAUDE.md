@@ -82,18 +82,28 @@ Model names (`Product`, `Category`, `GalleryItem`, `Order`, `AdminUser`, `Shippi
   payment" leaves cash orders out (they have their own tab). The first two methods (`prevod`,
   `hotove`) come from the `2026-11-01-payment-methods` migration, which marks every older order
   as a bank transfer.
+- Unpaid orders (`src/orders/release-unpaid-orders.ts`, checked at start and hourly, started by
+  `index.ts` only): a bank transfer (`AWAITING_TRANSFER`) not paid `PAYMENT_DUE_DAYS` after the last
+  line of its history gets the artist a `payment-overdue` e-mail (a failed one is tried again), and
+  `CANCEL_NOTICE_DAYS` after that notice the order is cancelled like the `cancel` action: pieces back
+  in stock, the customer e-mailed, the website revalidated. The rules are in the domain
+  (`entities/order/unpaid.ts`); the days match the published terms, so change both together. Cash
+  orders and orders from before the history was written are never cancelled this way.
+  `extend-payment` starts the days again.
 - Order actions: `POST /api/orders/:id/actions/:action` (`src/orders/`), signed-in admin only. The
   steps and when each is allowed are in the domain (`availableActions`, `applyAction` in
   `entities/order/workflow.ts`): mark-paid, ship (parcel number), ready-for-pickup, mark-delivered,
-  cancel (puts the pieces back in stock unless `restock: false`), mark-refunded. Each is written to
-  the order's `history` (JSON) and e-mails the customer unless `notify: false` or the e-mail is
-  turned off (`skipped` in the history); PATCHing the statuses stays for corrections and does
-  neither. `mark-delivered`'s e-mail invites the customer to review the order (below). E-mails are
+  extend-payment (an unpaid transfer gets more time, no e-mail), cancel (puts the pieces back in
+  stock unless `restock: false`), mark-refunded. Each is written to the order's `history` (JSON) and
+  e-mails the customer unless `notify: false` or the e-mail is turned off (`skipped` in the
+  history); PATCHing the statuses stays for corrections and does neither. `mark-delivered`'s e-mail
+  invites the customer to review the order (below). E-mails are
   blocks rendered as HTML in the site's colours and as plain text (`src/emails/email-layout.ts`);
   `SITE_URL` is linked in them.
 - E-mail texts (`EmailTemplate`, `/api/email-templates`, signed-in admin only): one row per
-  automatic e-mail (`EMAIL_TEMPLATE_KEYS`: the order confirmation, the artist's new order and one
-  per action that e-mails), seeded by the `2026-11-01-email-templates` migration; the API only reads
+  automatic e-mail (`EMAIL_TEMPLATE_KEYS`: the order confirmation, the artist's notices — a new
+  order, a new review, an overdue payment — and one per action that e-mails), seeded by the
+  `2026-11-01-email-templates` migration and the later ones that added an e-mail; the API only reads
   and PATCHes them (`signedInEditingOnly`), never creates or deletes one. A row words the `subject`,
   `heading` and `body` (blank line = paragraph) with `{{…}}` placeholders (`EMAIL_TEMPLATES[key]`
   lists the ones each knows; an unknown one stays as written) and `enabled`; the order

@@ -1,3 +1,4 @@
+import { AWAITING_TRANSFER, awaitsTransfer } from '@klotilda/domain';
 import type { Order, OrderStatus, PaymentKind, PaymentStatus } from '@klotilda/domain';
 
 /** The tabs of the orders list: where in its life an order is, as status filters. */
@@ -13,16 +14,13 @@ export interface OrderStage {
   counted?: boolean;
 }
 
-const OPEN: OrderStatus[] = ['new', 'processing'];
-const UNPAID: PaymentStatus[] = ['pending', 'failed'];
-/** Paid before the order goes out; cash is only taken at the pickup. */
-const PAID_IN_ADVANCE: PaymentKind[] = ['bank_transfer'];
+const { paymentStatus: UNPAID, orderStatus: OPEN } = AWAITING_TRANSFER;
 
 export const ORDER_STAGES: OrderStage[] = [
   {
     value: 'awaiting-payment',
     label: 'Čeká na platbu',
-    filter: { paymentStatus: UNPAID, orderStatus: OPEN, paymentKind: PAID_IN_ADVANCE },
+    filter: AWAITING_TRANSFER,
     counted: true,
   },
   {
@@ -55,12 +53,7 @@ export function daysSince(value: string | Date): number {
 export function isPaymentOverdue(
   order: Pick<Order, 'paymentStatus' | 'orderStatus' | 'paymentKind' | 'createdAt'>
 ): boolean {
-  return (
-    PAID_IN_ADVANCE.includes(order.paymentKind) &&
-    UNPAID.includes(order.paymentStatus) &&
-    OPEN.includes(order.orderStatus) &&
-    daysSince(order.createdAt) >= UNPAID_WARNING_DAYS
-  );
+  return awaitsTransfer(order) && daysSince(order.createdAt) >= UNPAID_WARNING_DAYS;
 }
 
 /** The latest moment an order can have been placed and be overdue (`isPaymentOverdue`) now. */

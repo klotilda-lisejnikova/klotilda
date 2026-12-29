@@ -6,6 +6,7 @@ import {
   legalVersionDate,
   legalVersionPath,
   MAX_RATING,
+  PAYMENT_DUE_DAYS,
 } from '@klotilda/domain';
 import type {
   EmailPlaceholder,
@@ -149,6 +150,10 @@ function paymentBlocks(order: PlacedOrder, bankAccount: string): EmailBlock[] {
       ],
     },
     { kind: 'paragraph', text: 'Platit můžete i QR kódem ze stránky s potvrzením objednávky.' },
+    {
+      kind: 'paragraph',
+      text: `Zaplaťte prosím do ${PAYMENT_DUE_DAYS} dnů. Nezaplacenou objednávku potom můžeme zrušit a zboží vrátit do nabídky.`,
+    },
   ];
 }
 
@@ -247,7 +252,7 @@ type ActionBlocks = (order: PlacedOrder, details: ActionDetails) => EmailBlock[]
 /** The order actions that e-mail the customer, one template each. */
 export type ActionEmailKey = Exclude<
   EmailTemplateKey,
-  'order-received' | 'new-order' | 'new-review'
+  'order-received' | 'new-order' | 'new-review' | 'payment-overdue'
 >;
 
 const formatDate = (date: Date) =>
@@ -326,6 +331,36 @@ export function orderActionEmail(
 ): EmailContent {
   const { subject, title, intro } = fillText(text, order, details);
   return { subject, title, blocks: [...intro, ...ACTION_BLOCKS[action](order, details)] };
+}
+
+/** To the artist: the order is overdue and is cancelled on `cancelsAt` unless she steps in. */
+export function paymentOverdueEmail(
+  order: PlacedOrder,
+  cancelsAt: Date,
+  text: EmailText
+): EmailContent {
+  const { subject, title, intro } = fillText(text, order);
+  return {
+    subject,
+    title,
+    blocks: [
+      ...intro,
+      {
+        kind: 'facts',
+        rows: [
+          ['Variabilní symbol', order.variableSymbol],
+          ['Zákazník', `${order.customerFirstName} ${order.customerLastName}`],
+          ['E-mail', order.customerEmail],
+          ['Zruší se', formatDate(cancelsAt)],
+        ],
+      },
+      itemsBlock(order),
+      {
+        kind: 'paragraph',
+        text: 'Pokud platba dorazila, dejte u objednávky v adminu „Platba dorazila“. Když chcete zákazníkovi nechat víc času, dejte „Prodloužit splatnost“. Jinak se objednávka sama zruší, kusy, které drží, se vrátí do nabídky a zákazník dostane e-mail.',
+      },
+    ],
+  };
 }
 
 /** What the artist's e-mail about a new review shows of it. */

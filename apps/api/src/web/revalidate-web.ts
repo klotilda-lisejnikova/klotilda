@@ -54,6 +54,20 @@ function changesTheWebsite(method: string, path: string): boolean {
   );
 }
 
+/** Tells the website to rebuild its cached pages; never throws, a failed call is only logged. */
+export async function revalidateWebsite(revalidation: WebRevalidation | undefined): Promise<void> {
+  if (!revalidation) return;
+  try {
+    const response = await fetch(revalidation.url, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${revalidation.secret}` },
+    });
+    if (!response.ok) console.error(`Website revalidation answered ${response.status}`);
+  } catch (err) {
+    console.error('Website revalidation failed:', err);
+  }
+}
+
 /**
  * Global middleware: once such a request succeeds, the website is told to rebuild its cached
  * pages, so the admin's changes show at once. Without `revalidation` it does nothing (locally,
@@ -63,25 +77,12 @@ function changesTheWebsite(method: string, path: string): boolean {
 export function createWebRevalidator(revalidation: WebRevalidation | undefined): RequestHandler {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const revalidate = async () => {
-    if (!revalidation) return;
-    try {
-      const response = await fetch(revalidation.url, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${revalidation.secret}` },
-      });
-      if (!response.ok) console.error(`Website revalidation answered ${response.status}`);
-    } catch (err) {
-      console.error('Website revalidation failed:', err);
-    }
-  };
-
   return (req, res, next) => {
     if (revalidation && changesTheWebsite(req.method, req.path)) {
       res.on('finish', () => {
         if (res.statusCode >= 400) return;
         clearTimeout(timer);
-        timer = setTimeout(() => void revalidate(), DEBOUNCE_MS);
+        timer = setTimeout(() => void revalidateWebsite(revalidation), DEBOUNCE_MS);
         timer.unref();
       });
     }

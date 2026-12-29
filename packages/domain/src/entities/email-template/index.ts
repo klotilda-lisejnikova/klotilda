@@ -131,4 +131,11 @@ export const EMAIL_TEMPLATES: Record<EmailTemplateKey, EmailTemplateDefinition> 
     heading: 'Nová recenze',
     body: 'Recenze čeká na schválení v adminu, v části Recenze.',
   },
+  'payment-overdue': {
+    to: 'artist',
+    placeholders: ORDER_PLACEHOLDERS,
+    subject: 'Nezaplacená objednávka {{vs}} se brzy zruší',
+    heading: 'Podívejte se, jestli dorazila platba',
+    body: 'Objednávka {{vs}} za {{castka}} je po splatnosti a není označená jako zaplacená.',
+  },
 };

@@ -3,7 +3,13 @@ import { computed, reactive, ref } from 'vue';
 import { useToast } from '@nuxt/ui/composables';
 import { useRouter } from 'vue-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
-import { availableActions, parseOrderHistory, parseOrderItems } from '@klotilda/domain';
+import {
+  availableActions,
+  holdsPieces,
+  parseOrderHistory,
+  parseOrderItems,
+  unpaidOrderCancelsAt,
+} from '@klotilda/domain';
 import type { Order, OrderAction, OrderStatus, PaymentStatus } from '@klotilda/domain';
 import ConfirmDelete from '@/components/ConfirmDelete.vue';
 import OrderReviewCard from '@/components/OrderReviewCard.vue';
@@ -13,7 +19,7 @@ import { services } from '@/app/api';
 import { describeError } from '@/app/errors';
 import { useListReturn } from '@/app/list-return';
 import { REVIEWS_QUERY_KEY, useOrderReview } from '@/app/reviews';
-import { formatCzk, formatDateTime } from '@/app/format';
+import { formatCzk, formatDate, formatDateTime } from '@/app/format';
 import { emailFailed, refreshAfterOrderAction, shouldNotify } from '@/app/order-actions';
 import {
   EMAIL_OUTCOME_LABELS,
@@ -53,6 +59,8 @@ const actions = computed(() => (order.value ? availableActions(order.value) : []
 const forwardActions = computed(() =>
   actions.value.filter((action) => !SECONDARY_ACTIONS.includes(action))
 );
+/** When the order cancels itself if the transfer doesn't arrive. */
+const cancelsAt = computed(() => (order.value ? unpaidOrderCancelsAt(order.value) : undefined));
 const trackingUrl = computed(() => order.value?.trackingUrl ?? undefined);
 const address = computed(() =>
   order.value
@@ -73,7 +81,12 @@ const details = reactive({ notify: true, message: '', trackingNumber: '', restoc
 
 function openAction(action: OrderAction) {
   pending.value = action;
-  Object.assign(details, { notify: true, message: '', trackingNumber: '', restock: true });
+  Object.assign(details, {
+    notify: true,
+    message: '',
+    trackingNumber: '',
+    restock: !order.value || holdsPieces(order.value),
+  });
   dialogOpen.value = true;
 }
 
@@ -190,6 +203,10 @@ async function copy(text: string, what: string) {
           class="ml-auto"
           @click="openAction('cancel')"
         />
+        <p v-if="cancelsAt" class="w-full text-sm text-muted">
+          Když platba nedorazí, objednávka se {{ formatDate(cancelsAt) }} sama zruší a kusy, které
+          drží, se vrátí do nabídky.
+        </p>
       </UCard>
 
       <UCard>

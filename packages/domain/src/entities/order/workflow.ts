@@ -3,13 +3,14 @@ import type { OrderStatus, PaymentKind, PaymentStatus, ShippingKind } from '../.
 /**
  * What the admin does with an order, one step at a time. Each action checks the order is in a
  * state where it makes sense, moves the statuses, is written to the order's history and — unless
- * turned off — e-mails the customer.
+ * turned off — e-mails the customer. `extend-payment` only writes the history.
  */
 export const ORDER_ACTIONS = [
   'mark-paid',
   'ship',
   'ready-for-pickup',
   'mark-delivered',
+  'extend-payment',
   'cancel',
   'mark-refunded',
 ] as const;
@@ -31,6 +32,28 @@ export interface OrderState {
   orderStatus: OrderStatus;
   shippingKind: ShippingKind;
   paymentKind: PaymentKind;
+}
+
+/**
+ * An order whose bank transfer hasn't arrived: it holds its pieces and waits for the money before
+ * it goes out. A cash order isn't one, it is only paid at the pickup.
+ */
+export const AWAITING_TRANSFER: {
+  paymentStatus: PaymentStatus[];
+  orderStatus: OrderStatus[];
+  paymentKind: PaymentKind[];
+} = {
+  paymentStatus: ['pending', 'failed'],
+  orderStatus: ['new', 'processing'],
+  paymentKind: ['bank_transfer'],
+};
+
+export function awaitsTransfer(order: Omit<OrderState, 'shippingKind'>): boolean {
+  return (
+    AWAITING_TRANSFER.paymentStatus.includes(order.paymentStatus) &&
+    AWAITING_TRANSFER.orderStatus.includes(order.orderStatus) &&
+    AWAITING_TRANSFER.paymentKind.includes(order.paymentKind)
+  );
 }
 
 const PICKUP: ShippingKind = 'pickup';
@@ -57,6 +80,8 @@ const ALLOWED: Record<OrderAction, (order: OrderState) => boolean> = {
     BEING_PREPARED.includes(order.orderStatus),
   // Cash is taken ("Platba dorazila") before the pieces count as handed over.
   'mark-delivered': (order) => HANDED_OVER.includes(order.orderStatus) && !paysAtPickup(order),
+  // The customer gets more time: the unpaid order's days start again (`unpaidOrderStep`).
+  'extend-payment': awaitsTransfer,
   cancel: (order) => CANCELLABLE.includes(order.orderStatus),
   'mark-refunded': (order) => order.paymentStatus === 'paid' && order.orderStatus === 'cancelled',
 };
@@ -92,6 +117,8 @@ export function applyAction(
       return { paymentStatus, orderStatus: 'ready' };
     case 'mark-delivered':
       return { paymentStatus, orderStatus: 'delivered' };
+    case 'extend-payment':
+      return { paymentStatus, orderStatus };
     case 'cancel':
       return { paymentStatus, orderStatus: 'cancelled' };
     case 'mark-refunded':
@@ -99,12 +126,15 @@ export function applyAction(
   }
 }
 
-/** What the customer's e-mail did: sent, failed (logged on the server), or not sent on purpose. */
+/** What the e-mail did: sent, failed (logged on the server), or not sent on purpose. */
 export type EmailOutcome = 'sent' | 'failed' | 'skipped';
 
-/** One line of an order's history; `review-request` is the review link e-mailed again. */
+/**
+ * One line of an order's history; `review-request` is the review link e-mailed again,
+ * `payment-overdue` the artist told that the unpaid order will be cancelled.
+ */
 export interface OrderEvent {
-  type: 'placed' | OrderAction | 'review-request';
+  type: 'placed' | OrderAction | 'review-request' | 'payment-overdue';
   /** ISO timestamp. */
   at: string;
   email?: EmailOutcome;
@@ -117,4 +147,12 @@ export interface OrderEvent {
 /** The stored `history` column, read back; older orders have none. */
 export function parseOrderHistory(order: { history?: string | null }): OrderEvent[] {
   return order.history ? (JSON.parse(order.history) as OrderEvent[]) : [];
+}
+
+/**
+ * Whether cancelling the order should put its pieces back in stock: not when an earlier cancelling
+ * already did and the order was reopened by hand.
+ */
+export function holdsPieces(order: { history?: string | null }): boolean {
+  return !parseOrderHistory(order).some((event) => event.restocked);
 }

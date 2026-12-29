@@ -6,7 +6,7 @@ import {
 } from '@klotilda/domain';
 import type { LegalSellerSnapshot, Seller } from '@klotilda/domain';
 import type { Sequelize } from '@eleansphere/be-core';
-import type { ModelRegistry } from '../models-registry';
+import type { ModelReader } from '../models-registry';
 
 type Transaction = Awaited<ReturnType<Sequelize['transaction']>>;
 
@@ -15,7 +15,7 @@ type Transaction = Awaited<ReturnType<Sequelize['transaction']>>;
  * the domain's defaults when the row is missing.
  */
 export async function resolveSeller(
-  registry: ModelRegistry,
+  registry: ModelReader,
   transaction?: Transaction
 ): Promise<LegalSellerSnapshot> {
   const row = await registry.get(sellerEntity.config.name).findOne({
@@ -33,7 +33,7 @@ export async function resolveSeller(
  * The seller as the e-mails name them (`sellerLine`); the domain's defaults also when the row
  * can't be read, so an e-mail still goes out.
  */
-export async function resolveSellerLine(registry: ModelRegistry): Promise<string> {
+export async function resolveSellerLine(registry: ModelReader): Promise<string> {
   const seller = await resolveSeller(registry).catch((err: unknown) => {
     console.error('Reading the seller failed, naming the default:', err);
     return DEFAULT_LEGAL_SELLER;

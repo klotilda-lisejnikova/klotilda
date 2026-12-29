@@ -1,3 +1,4 @@
+import { CANCEL_NOTICE_DAYS, PAYMENT_DUE_DAYS } from '@klotilda/domain';
 import type {
   EmailPlaceholder,
   EmailTemplateKey,
@@ -65,6 +66,7 @@ export const ORDER_ACTION_LABELS: Record<OrderAction, string> = {
   ship: 'Odeslat',
   'ready-for-pickup': 'Připraveno k vyzvednutí',
   'mark-delivered': 'Předáno zákazníkovi',
+  'extend-payment': 'Prodloužit splatnost',
   cancel: 'Zrušit objednávku',
   'mark-refunded': 'Peníze vráceny',
 };
@@ -74,6 +76,7 @@ export const ORDER_ACTION_ICONS: Record<OrderAction, string> = {
   ship: 'i-lucide-truck',
   'ready-for-pickup': 'i-lucide-hand-heart',
   'mark-delivered': 'i-lucide-package-check',
+  'extend-payment': 'i-lucide-calendar-plus',
   cancel: 'i-lucide-x',
   'mark-refunded': 'i-lucide-undo-2',
 };
@@ -86,6 +89,7 @@ export const ORDER_ACTION_HINTS: Record<OrderAction, string> = {
     'Zákazník dostane e-mail, že si objednávku může vyzvednout. Napište mu, kde a kdy — jinak ho e-mail požádá, ať se ozve.',
   'mark-delivered':
     'Objednávka se uzavře a zákazník dostane poděkování s odkazem, kde může napsat recenzi.',
+  'extend-payment': `Zákazník má na zaplacení znovu ${PAYMENT_DUE_DAYS} dní ode dneška. Žádný e-mail se mu nepošle.`,
   cancel: 'Zákazník dostane e-mail o zrušení; zaplacenou objednávku mu slíbí vrátit peníze.',
   'mark-refunded': 'Zákazník dostane e-mail, že jste mu peníze poslali zpět.',
 };
@@ -106,8 +110,10 @@ export const ORDER_EVENT_LABELS: Record<OrderEvent['type'], string> = {
   ship: 'Odesláno',
   'ready-for-pickup': 'Připraveno k vyzvednutí',
   'mark-delivered': 'Předáno zákazníkovi',
+  'extend-payment': 'Splatnost prodloužena',
   cancel: 'Zrušeno',
   'mark-refunded': 'Peníze vráceny',
+  'payment-overdue': 'Po splatnosti, upozornění pro vás',
   'review-request': 'Znovu poslán odkaz na recenzi',
 };
 
@@ -165,6 +171,10 @@ export const EMAIL_TEMPLATE_LABELS: Record<EmailTemplateKey, { name: string; whe
   'new-review': {
     name: 'Nová recenze (pro vás)',
     when: 'Vám, když zákazník napíše recenzi: hvězdičky a text, ke schválení.',
+  },
+  'payment-overdue': {
+    name: 'Nezaplacená objednávka (pro vás)',
+    when: `Vám, když objednávka není ${PAYMENT_DUE_DAYS} dní zaplacená. Za další ${CANCEL_NOTICE_DAYS} dny se sama zruší, i když tento e-mail vypnete.`,
   },
 };
 

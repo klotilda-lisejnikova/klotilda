@@ -2,11 +2,26 @@ import type { CoreInstance, ProjectPlugin } from '@eleansphere/be-core';
 
 export type ModelClass = CoreInstance['models'][string];
 
-export interface ModelRegistry {
+/** Finds the models by name. */
+export interface ModelReader {
+  /** A registered model, e.g. `get('File')`; throws for one that doesn't exist (yet). */
+  get(name: string): ModelClass;
+}
+
+export interface ModelRegistry extends ModelReader {
   /** Registers with `createCore` to receive the models once they exist. */
   plugin: ProjectPlugin;
-  /** A registered model, e.g. `get('File')`. Only callable once `createCore` has finished. */
-  get(name: string): ModelClass;
+}
+
+/** Reads the models of a core that is already built. */
+export function createModelReader(models: CoreInstance['models']): ModelReader {
+  return {
+    get(name) {
+      const model = models[name];
+      if (!model) throw new Error(`Model "${name}" is not registered`);
+      return model;
+    },
+  };
 }
 
 /**

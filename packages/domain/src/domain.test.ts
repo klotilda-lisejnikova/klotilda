@@ -30,7 +30,7 @@ describe('Order actions', () => {
   };
 
   it('follow an order from payment to delivery', () => {
-    expect(availableActions(placed)).toEqual(['mark-paid', 'cancel']);
+    expect(availableActions(placed)).toEqual(['mark-paid', 'extend-payment', 'cancel']);
     const paid = { ...placed, ...applyAction(placed, 'mark-paid') };
     expect(paid).toMatchObject({ paymentStatus: 'paid', orderStatus: 'processing' });
     expect(availableActions(paid)).toEqual(['ship', 'cancel']);
@@ -70,7 +70,7 @@ describe('Order actions', () => {
 
   it('keep a bank transfer for pickup waiting for the money', () => {
     const pickup: OrderState = { ...placed, shippingKind: 'pickup' };
-    expect(availableActions(pickup)).toEqual(['mark-paid', 'cancel']);
+    expect(availableActions(pickup)).toEqual(['mark-paid', 'extend-payment', 'cancel']);
   });
 
   it('refund a paid order only once it is cancelled', () => {
