@@ -3,12 +3,13 @@ import { computed, reactive, watch } from 'vue';
 import { useToast } from '@nuxt/ui/composables';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import {
+  OPTIONAL_SITE_IMAGES,
   SITE_IMAGE_KEYS,
   SITE_TEXT_KEYS,
   UNTRANSLATED_SITE_TEXTS,
   siteTextFields,
 } from '@klotilda/domain';
-import type { SiteText, SiteTextKey } from '@klotilda/domain';
+import type { SiteImageKey, SiteText, SiteTextKey } from '@klotilda/domain';
 import PageHeader from '@/components/PageHeader.vue';
 import PhotoManager from '@/components/PhotoManager.vue';
 import SaveBar from '@/components/SaveBar.vue';
@@ -103,6 +104,18 @@ const save = useMutation({
   onError: (err) => toast.add({ title: describeError(err), color: 'error' }),
   onSettled: () => queryClient.invalidateQueries({ queryKey: SITE_TEXTS_QUERY_KEY }),
 });
+
+/** What the website shows in a photo's place now, or once it is deleted. */
+function imageNote(key: SiteImageKey, uploaded: boolean): string {
+  if (OPTIONAL_SITE_IMAGES.includes(key)) {
+    return uploaded
+      ? 'Když ji smažete, web na jejím místě neukáže nic.'
+      : 'Nepovinná. Dokud ji nenahrajete, web na jejím místě neukazuje nic.';
+  }
+  return uploaded
+    ? 'Když ji smažete, vrátí se původní fotka webu.'
+    : 'Web teď ukazuje původní fotku. Nahrajte vlastní a nahradí ji.';
+}
 
 function submit() {
   save.mutate({ ...form });
@@ -207,11 +220,7 @@ const refreshImages = () => queryClient.invalidateQueries({ queryKey: SITE_IMAGE
       <section v-for="key in SITE_IMAGE_KEYS" :key="key">
         <h3 class="mb-1 font-medium text-highlighted">{{ SITE_IMAGE_LABELS[key].label }}</h3>
         <p class="mb-3 text-sm text-muted">
-          {{
-            images[key]
-              ? 'Když ji smažete, vrátí se původní fotka webu.'
-              : 'Web teď ukazuje původní fotku. Nahrajte vlastní a nahradí ji.'
-          }}
+          {{ imageNote(key, images[key] !== undefined) }}
         </p>
         <PhotoManager
           :service="services.siteImages"

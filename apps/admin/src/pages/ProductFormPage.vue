@@ -24,6 +24,10 @@ interface ProductForm {
   name_en: string;
   description_cs: string;
   description_en: string;
+  details_cs: string;
+  details_en: string;
+  care_cs: string;
+  care_en: string;
   price: number | undefined;
   categoryId: string;
   stockCount: number;
@@ -35,6 +39,10 @@ const EMPTY_FORM: ProductForm = {
   name_en: '',
   description_cs: '',
   description_en: '',
+  details_cs: '',
+  details_en: '',
+  care_cs: '',
+  care_en: '',
   price: undefined,
   categoryId: NO_CATEGORY,
   stockCount: DEFAULT_STOCK_COUNT,
@@ -76,6 +84,10 @@ function toForm(loaded: ProductWithImages): ProductForm {
       name_en: loaded.name_en,
       description_cs: loaded.description_cs,
       description_en: loaded.description_en,
+      details_cs: loaded.details_cs,
+      details_en: loaded.details_en,
+      care_cs: loaded.care_cs,
+      care_en: loaded.care_en,
     }),
     price: loaded.price,
     categoryId: toCategoryChoice(loaded.categoryId),
@@ -190,6 +202,26 @@ function photosChanged() {
           </UFormField>
           <UFormField label="Popis anglicky" name="description_en">
             <UTextarea v-model="form.description_en" :rows="5" autoresize class="w-full" />
+          </UFormField>
+          <UFormField
+            label="Rozměry a materiál"
+            name="details_cs"
+            help="Např. průměr 14 cm, kamenina. Prázdné se na webu nezobrazí."
+          >
+            <UTextarea v-model="form.details_cs" :rows="3" autoresize class="w-full" />
+          </UFormField>
+          <UFormField label="Rozměry a materiál anglicky" name="details_en">
+            <UTextarea v-model="form.details_en" :rows="3" autoresize class="w-full" />
+          </UFormField>
+          <UFormField
+            label="Péče"
+            name="care_cs"
+            help="Jak o kus pečovat. Prázdné se na webu nezobrazí."
+          >
+            <UTextarea v-model="form.care_cs" :rows="3" autoresize class="w-full" />
+          </UFormField>
+          <UFormField label="Péče anglicky" name="care_en">
+            <UTextarea v-model="form.care_en" :rows="3" autoresize class="w-full" />
           </UFormField>
         </div>
       </UCard>

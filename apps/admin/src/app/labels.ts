@@ -260,7 +260,8 @@ export interface SiteTextLabel {
 }
 
 export const SITE_TEXT_LABELS: Record<SiteTextKey, SiteTextLabel> = {
-  'home.hero.subtitle': { section: 'Úvod', label: 'Podtitul pod jménem' },
+  'home.hero.headline': { section: 'Úvod', label: 'Hlavní nadpis na úvodní fotce' },
+  'home.hero.subtitle': { section: 'Úvod', label: 'Řádek nad nadpisem' },
   'home.about.title': { section: 'O mně', label: 'Nadpis' },
   'home.about.bio1': { section: 'O mně', label: 'První odstavec', long: true },
   'home.about.bio2': {
@@ -269,9 +270,23 @@ export const SITE_TEXT_LABELS: Record<SiteTextKey, SiteTextLabel> = {
     help: 'Nepovinný. Prázdný se na webu nezobrazí.',
     long: true,
   },
+  'home.about.bio3': {
+    section: 'O mně',
+    label: 'Třetí odstavec',
+    help: 'Nepovinný. Prázdný se na webu nezobrazí.',
+    long: true,
+  },
   'home.gallery.subtitle': { section: 'Galerie', label: 'Podtitul' },
-  'home.cta.title': { section: 'E-shop', label: 'Nadpis upoutávky na e-shop' },
-  'home.cta.subtitle': { section: 'E-shop', label: 'Text upoutávky' },
+  'home.cta.title': {
+    section: 'E-shop',
+    label: 'Nadpis upoutávky na e-shop',
+    help: 'Ukáže se, když je e-shop skrytý nebo v něm není nic skladem.',
+  },
+  'home.cta.subtitle': {
+    section: 'E-shop',
+    label: 'Text upoutávky',
+    help: 'Je i pod nadpisem „Nově v e-shopu“.',
+  },
   'home.cta.soon': {
     section: 'E-shop',
     label: 'Místo tlačítka, dokud je e-shop skrytý',
@@ -306,7 +321,9 @@ export const SITE_TEXT_LABELS: Record<SiteTextKey, SiteTextLabel> = {
 export const SITE_IMAGE_LABELS: Record<SiteImageKey, { label: string; help: string }> = {
   hero: {
     label: 'Úvodní fotka',
-    help: 'Přes celou obrazovku pod jménem. Na počítači se ukáže na šířku, na telefonu na výšku, takže to hlavní nechte uprostřed.',
+    help: 'Na celou šířku pod hlavním nadpisem. Na počítači se ořízne na šířku, na telefonu skoro do čtverce, takže to hlavní nechte uprostřed.',
   },
   about: { label: 'Fotka u části O mně', help: 'Na webu se ořízne na výšku 4 : 5.' },
+  workshop1: { label: 'První fotka z dílny', help: 'Pod textem O mně, oříznutá do čtverce.' },
+  workshop2: { label: 'Druhá fotka z dílny', help: 'Vedle první, oříznutá do čtverce.' },
 };
