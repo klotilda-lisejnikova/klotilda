@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { Link } from "@/i18n/navigation";
+import { instagramUrl } from "@klotilda/domain";
+import { Link, usePathname } from "@/i18n/navigation";
 import LanguageSwitcher from "@/components/ui/LanguageSwitcher";
 
 interface NavLink {
@@ -12,8 +13,14 @@ interface NavLink {
 
 const MOBILE_MENU_ID = "mobile-menu";
 
+/** Whether the page belongs to the link: the shop's does on every page of the shop. */
+const isCurrent = (href: string, pathname: string) =>
+  !href.includes("#") && (pathname === href || pathname.startsWith(`${href}/`));
+
 export default function Navigation({ links }: { links: NavLink[] }) {
   const t = useTranslations("nav");
+  const instagram = useTranslations("home.contact")("instagram");
+  const pathname = usePathname();
   const [open, setOpen] = useState(false);
 
   // While the phone menu is open: Esc closes it, the page underneath does not scroll, and it
@@ -48,7 +55,8 @@ export default function Navigation({ links }: { links: NavLink[] }) {
           <Link
             key={link.href}
             href={link.href}
-            className="hover:text-moss text-sm tracking-wide text-stone-600 transition-colors"
+            aria-current={isCurrent(link.href, pathname) ? "page" : undefined}
+            className="hover:text-moss-deep decoration-moss text-sm text-stone-600 decoration-2 underline-offset-8 transition-colors aria-[current=page]:text-stone-900 aria-[current=page]:underline"
           >
             {link.label}
           </Link>
@@ -57,15 +65,14 @@ export default function Navigation({ links }: { links: NavLink[] }) {
       </nav>
 
       {/* Mobile */}
-      <div className="flex items-center gap-3 md:hidden">
-        <LanguageSwitcher />
+      <div className="flex items-center md:hidden">
         <button
           type="button"
           onClick={() => setOpen(!open)}
           aria-label={t("menu")}
           aria-expanded={open}
           aria-controls={MOBILE_MENU_ID}
-          className="-m-2 p-2 text-stone-700"
+          className="-my-2 flex h-11 w-11 items-center justify-center text-stone-700"
         >
           <svg
             className="h-6 w-6"
@@ -92,34 +99,40 @@ export default function Navigation({ links }: { links: NavLink[] }) {
         </button>
       </div>
 
-      {/* Mobile dropdown; a tap on the dimmed page below closes it. */}
-      <div
-        aria-hidden="true"
-        onClick={() => setOpen(false)}
-        className={`fixed inset-x-0 top-16 bottom-0 z-40 bg-stone-900/25 transition-opacity duration-200 md:hidden ${
-          open ? "opacity-100" : "pointer-events-none opacity-0"
-        }`}
-      />
+      {/* Mobile menu: the whole screen under the header. */}
       <div
         id={MOBILE_MENU_ID}
-        className={`absolute inset-x-0 top-16 z-50 border-b border-stone-200 bg-[#FAFAF8] px-4 pb-4 shadow-sm transition-[opacity,translate,visibility] duration-200 md:hidden ${
-          open
-            ? "visible translate-y-0 opacity-100"
-            : "invisible -translate-y-2 opacity-0"
+        className={`bg-paper fixed inset-x-0 top-16 bottom-0 z-50 flex flex-col justify-between overflow-y-auto px-4 pt-6 pb-8 transition-[opacity,visibility] duration-200 md:hidden ${
+          open ? "visible opacity-100" : "invisible opacity-0"
         }`}
       >
-        <nav className="flex flex-col pt-2">
+        <nav className="flex flex-col">
           {links.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               onClick={() => setOpen(false)}
-              className="hover:text-moss py-3 text-sm tracking-wide text-stone-600 transition-colors"
+              aria-current={isCurrent(link.href, pathname) ? "page" : undefined}
+              className="decoration-moss border-b border-stone-300/60 py-4 font-serif text-4xl font-medium text-stone-800 decoration-2 underline-offset-8 aria-[current=page]:underline"
             >
               {link.label}
             </Link>
           ))}
         </nav>
+        <div className="mt-10 flex items-center justify-between gap-6 text-base text-stone-700">
+          <a
+            href={instagramUrl(instagram)}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="py-2 underline underline-offset-4"
+          >
+            {t("instagram")}
+          </a>
+          <LanguageSwitcher
+            label={t("language")}
+            className="py-2 underline underline-offset-4"
+          />
+        </div>
       </div>
     </>
   );

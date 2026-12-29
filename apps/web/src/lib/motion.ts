@@ -1,6 +1,5 @@
 /**
- * How a scripted scroll (slider arrows, dots, the lightbox) moves: smoothly, unless the visitor
- * asked the system for reduced motion.
+ * How a scripted scroll moves: smoothly, unless the visitor asked the system for reduced motion.
  */
 export function scrollBehavior(): ScrollBehavior {
   return typeof window !== "undefined" &&

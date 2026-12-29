@@ -4,7 +4,9 @@
     "gallery": "Gallery",
     "shop": "Shop",
     "contact": "Contact",
-    "menu": "Menu"
+    "menu": "Menu",
+    "language": "Česky",
+    "instagram": "Instagram"
   },
   "footer": {
     "copyright": "© {year} Klotilda. All rights reserved.",
@@ -31,8 +33,8 @@
   },
   "checkout": {
     "steps": {
-      "contact": "Contact",
       "shipping": "Shipping",
+      "contact": "Contact",
       "payment": "Payment",
       "summary": "Summary"
     },
@@ -43,7 +45,10 @@
       "phone": "Phone (optional)",
       "street": "Street and house number",
       "city": "City",
-      "zip": "ZIP code"
+      "zip": "ZIP code",
+      "address": "Where to send the parcel",
+      "addressMissing": "The shipping option you chose now delivers to an address. Please fill it in.",
+      "pickup": "You will pick the order up in person, so we need no address."
     },
     "shipping": {
       "free": "Free",
@@ -59,7 +64,6 @@
       "none": "No payment method can be chosen for this shipping right now. Please try another shipping method."
     },
     "summary": {
-      "items": "Items",
       "shipping": "Shipping",
       "payment": "Payment",
       "total": "Total",
@@ -80,7 +84,20 @@
     "cartChangedTitle": "Something changed since these went into your cart:",
     "errorTermsChanged": "The terms and conditions have changed in the meantime. Please read the new version and accept it again.",
     "errorTooMany": "Too many orders arrived in a short time. Please try again in an hour.",
-    "errorShopClosed": "The shop is not taking orders right now and yours was not sent. Please try again later."
+    "errorShopClosed": "The shop is not taking orders right now and yours was not sent. Please try again later.",
+    "headings": {
+      "shipping": "How would you like to receive it?",
+      "shippingHint": "We ask for an address only when the delivery needs one.",
+      "contact": "Who can we contact?",
+      "payment": "How would you like to pay?",
+      "summary": "Check your order"
+    },
+    "overview": {
+      "title": "Your order",
+      "show": "Order · {count, plural, one {# piece} other {# pieces}}",
+      "items": "Items"
+    },
+    "backToShop": "Back to the shop"
   },
   "cart": {
     "title": "Cart",
@@ -108,7 +125,6 @@
     "paused": "We are not taking new orders right now.",
     "pausedBtn": "Not selling right now",
     "description": "Original handmade works",
-    "productsCount": "{count, plural, one {# item} other {# items}}",
     "filters": {
       "all": "All"
     },
@@ -121,27 +137,53 @@
     "addAnother": "Add another ({count} in cart)",
     "addShort": "Add to cart",
     "addAnotherShort": "Add another",
-    "lastPiece": "Last piece",
     "lastPieceOriginal": "One of a kind · last piece",
-    "piecesInStock": "{count, plural, one {# piece} other {# pieces}} in stock"
+    "piecesInStock": "{count, plural, one {# piece} other {# pieces}} left",
+    "soldOutNote": "Found a new owner",
+    "promise": {
+      "handmade": "Handmade in Prague",
+      "original": "Each piece is an original",
+      "shipping": "Delivery: {methods}"
+    },
+    "sections": {
+      "details": "Dimensions and material",
+      "care": "Care",
+      "delivery": "Delivery and payment",
+      "shipping": "Delivery",
+      "payment": "Payment",
+      "free": "free"
+    },
+    "related": "You might also like",
+    "added": {
+      "title": "Added to the cart",
+      "checkout": "Go to checkout",
+      "close": "Close"
+    }
   },
   "home": {
     "hero": {
-      "title": "Klotilda",
+      "headline": "Small handmade joys from Prague, each made only once",
       "subtitle": "Original ceramics · embroidery · linocut",
-      "scroll": "Explore"
+      "shop": "Visit the shop",
+      "gallery": "Gallery"
+    },
+    "latest": {
+      "title": "New in the shop",
+      "all": "The whole shop"
     },
     "about": {
       "title": "About",
       "bio1": "My name is Klotilda and I create in Prague. My work grows from a love of traditional crafts — ceramics, embroidery and linocut — which I connect with a contemporary sensibility.",
-      "bio2": "Each piece is made by hand in my studio, without rush. I believe the objects around us can be not only beautiful but deeply personal."
+      "bio2": "Each piece is made by hand in my studio, without rush. I believe the objects around us can be not only beautiful but deeply personal.",
+      "bio3": "",
+      "photoAlt": "Klotilda in her studio",
+      "workshopAlt": "From the workshop"
     },
     "gallery": {
       "title": "Gallery",
       "subtitle": "A selection of recent works",
       "open": "Enlarge",
-      "previous": "Previous work",
-      "next": "Next work"
+      "showAll": "Show the whole gallery ({count})"
     },
     "cta": {
       "title": "Originals for Sale",

@@ -29,7 +29,7 @@ export default function CartLine({ item }: { item: CartItem }) {
   const max = maxQuantity(item);
 
   const stepClass =
-    "flex h-7 w-7 items-center justify-center text-stone-500 transition-colors hover:text-stone-900 disabled:pointer-events-none disabled:opacity-30";
+    "flex h-7 w-7 items-center justify-center text-stone-600 transition-colors hover:text-stone-900 disabled:pointer-events-none disabled:opacity-30";
 
   return (
     <li className="flex gap-4 border-b border-stone-100 pb-4">
@@ -48,7 +48,7 @@ export default function CartLine({ item }: { item: CartItem }) {
       <div className="min-w-0 flex-1">
         <div className="flex items-start justify-between gap-3">
           <p
-            className={`text-sm ${blocked ? "text-stone-400 line-through" : "text-stone-800"}`}
+            className={`text-sm ${blocked ? "text-stone-600 line-through" : "text-stone-800"}`}
           >
             {name}
           </p>
@@ -99,7 +99,7 @@ export default function CartLine({ item }: { item: CartItem }) {
               </button>
             </div>
           ) : (
-            <span className="text-xs text-stone-400 tabular-nums">
+            <span className="text-xs text-stone-600 tabular-nums">
               {item.quantity > 1 &&
                 `${item.quantity} × ${item.price.toLocaleString("cs-CZ")} ${t("currency")}`}
             </span>
@@ -107,7 +107,7 @@ export default function CartLine({ item }: { item: CartItem }) {
           <button
             type="button"
             onClick={() => removeItem(item.productId)}
-            className="shrink-0 text-xs text-stone-400 underline hover:text-stone-700"
+            className="shrink-0 text-xs text-stone-600 underline hover:text-stone-700"
           >
             {t("remove")}
           </button>

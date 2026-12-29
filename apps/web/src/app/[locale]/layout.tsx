@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Cormorant_Garamond, Geist } from "next/font/google";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import {
@@ -10,6 +10,7 @@ import {
 import { routing } from "@/i18n/routing";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import AddedToCart from "@/components/shop/AddedToCart";
 import ShopStatusProvider from "@/components/shop/ShopStatusProvider";
 import { loadShopStatus } from "@/lib/shop-state";
 
@@ -17,9 +18,14 @@ import { loadShopStatus } from "@/lib/shop-state";
 // file) point here; klotilda.cz redirects to www.
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.klotilda.cz";
 
+// `latin-ext` holds the Czech letters with a caron.
 const geist = Geist({
-  subsets: ["latin"],
+  subsets: ["latin", "latin-ext"],
   variable: "--font-geist",
+});
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin", "latin-ext"],
+  variable: "--font-cormorant",
 });
 
 export async function generateMetadata({
@@ -84,7 +90,9 @@ export default async function LocaleLayout({
 
   return (
     <html lang={locale}>
-      <body className={`${geist.variable} font-sans antialiased`}>
+      <body
+        className={`${geist.variable} ${cormorant.variable} font-sans antialiased`}
+      >
         <NextIntlClientProvider messages={messages}>
           <ShopStatusProvider status={shopStatus}>
             <div className="flex min-h-screen flex-col overflow-x-clip">
@@ -92,6 +100,7 @@ export default async function LocaleLayout({
               <main className="flex-1">{children}</main>
               <Footer shop={shop} />
             </div>
+            {shop && <AddedToCart />}
           </ShopStatusProvider>
         </NextIntlClientProvider>
       </body>

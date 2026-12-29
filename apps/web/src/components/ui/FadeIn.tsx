@@ -6,7 +6,6 @@ type Props = {
   children: ReactNode;
   /** Seconds to wait once it scrolls into view. */
   delay?: number;
-  direction?: "up" | "left" | "right" | "none";
   className?: string;
 };
 
@@ -38,12 +37,7 @@ function hideUntilInView(el: HTMLElement): (() => void) | undefined {
  * JavaScript: what is on screen at the first paint stays there. The look is `.fade-in` in
  * globals.css.
  */
-export default function FadeIn({
-  children,
-  delay = 0,
-  direction = "up",
-  className,
-}: Props) {
+export default function FadeIn({ children, delay = 0, className }: Props) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -54,7 +48,6 @@ export default function FadeIn({
   return (
     <div
       ref={ref}
-      data-direction={direction}
       className={className ? `fade-in ${className}` : "fade-in"}
       style={{ "--fade-delay": `${delay}s` } as CSSProperties}
     >

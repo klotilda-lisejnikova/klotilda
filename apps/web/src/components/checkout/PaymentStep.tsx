@@ -2,7 +2,9 @@ import { useLocale, useTranslations } from "next-intl";
 import { paymentFitsShipping } from "@klotilda/domain";
 import { PaymentMethod } from "@/services";
 import MethodOption from "./MethodOption";
-import { methodText } from "./method-text";
+import { methodText } from "@/lib/method-text";
+import StepButtons from "./StepButtons";
+import StepHeading from "./StepHeading";
 import { CheckoutData } from "./types";
 
 interface Props {
@@ -27,7 +29,7 @@ function fitting(
   );
 }
 
-export default function Step3Payment({
+export default function PaymentStep({
   data,
   methods,
   gone,
@@ -49,8 +51,9 @@ export default function Step3Payment({
 
   return (
     <div className="flex flex-col gap-6">
+      <StepHeading title={t("headings.payment")} />
       {methods === null && (
-        <p className="text-sm text-stone-500" aria-busy="true">
+        <p className="text-sm text-stone-600" aria-busy="true">
           {t("payment.loading")}
         </p>
       )}
@@ -85,21 +88,7 @@ export default function Step3Payment({
         ))}
       </div>
 
-      <div className="flex gap-3">
-        <button
-          onClick={onBack}
-          className="flex-1 border border-stone-300 py-3 text-sm tracking-widest text-stone-600 uppercase transition-colors hover:border-stone-500"
-        >
-          {t("back")}
-        </button>
-        <button
-          onClick={onNext}
-          disabled={!chosen}
-          className="bg-moss hover:bg-moss-deep flex-1 py-3 text-sm tracking-widest text-[#fafaf8] uppercase transition-colors disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          {t("next")}
-        </button>
-      </div>
+      <StepButtons onBack={onBack} onNext={onNext} disabled={!chosen} />
     </div>
   );
 }

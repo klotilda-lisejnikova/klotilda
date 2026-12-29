@@ -145,7 +145,7 @@ export default function Lightbox({ slides, index, onClose }: Props) {
                   </p>
                 )}
                 {slide.label && (
-                  <p className="mt-1 text-[0.6rem] tracking-[0.25em] text-white/50 uppercase">
+                  <p className="mt-1 text-xs tracking-[0.12em] text-white/50 uppercase">
                     {slide.label}
                   </p>
                 )}
@@ -156,7 +156,7 @@ export default function Lightbox({ slides, index, onClose }: Props) {
       </div>
 
       {slides.length > 1 && (
-        <p className="absolute top-5 left-5 text-xs tracking-[0.25em] text-white/60 tabular-nums">
+        <p className="absolute top-5 left-5 text-xs tracking-[0.12em] text-white/60 tabular-nums">
           {current + 1} / {slides.length}
         </p>
       )}

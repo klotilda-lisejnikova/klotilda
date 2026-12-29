@@ -1,9 +1,8 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ApiError } from "@eleansphere/entity-core";
-import { Link } from "@/i18n/navigation";
 import {
   paymentFitsShipping,
   SHOP_CLOSED,
@@ -26,26 +25,45 @@ import {
 } from "@/store/cart.store";
 import { useCartCheck } from "@/store/use-cart-check";
 import StepIndicator from "@/components/checkout/StepIndicator";
-import Step1Contact from "@/components/checkout/Step1Contact";
-import Step2Shipping from "@/components/checkout/Step2Shipping";
-import Step3Payment from "@/components/checkout/Step3Payment";
-import Step4Summary, {
+import ContactStep from "@/components/checkout/ContactStep";
+import ShippingStep from "@/components/checkout/ShippingStep";
+import PaymentStep from "@/components/checkout/PaymentStep";
+import SummaryStep, {
   type SubmitError,
-} from "@/components/checkout/Step4Summary";
+} from "@/components/checkout/SummaryStep";
 import PaymentResult from "@/components/checkout/PaymentResult";
 import PausedNotice from "@/components/shop/PausedNotice";
 import { useShopStatus } from "@/components/shop/ShopStatusProvider";
 import CartLine from "@/components/shop/CartLine";
+import EmptyCheckout from "@/components/checkout/EmptyCheckout";
+import {
+  OrderOverviewAside,
+  OrderOverviewLine,
+} from "@/components/checkout/OrderOverview";
+import type { CheckoutStep } from "@/components/checkout/steps";
 import { CheckoutData, INITIAL_CHECKOUT } from "@/components/checkout/types";
 
 /** The API refuses an order whose lines no longer match the shop (sold out, gone, bad quantity). */
 const CART_OUT_OF_DATE = [400, 409];
 /** Too many orders from this browser's address or to this e-mail. */
 const TOO_MANY_REQUESTS = 429;
-/** The last step lists every line itself. */
-const SUMMARY_STEP = 3;
-const SHIPPING_STEP = 1;
-const PAYMENT_STEP = 2;
+
+/** An order without a shipping method, and one without a payment method. */
+const NO_SHIPPING = {
+  shippingMethod: "",
+  shippingName: "",
+  shippingPrice: 0,
+  shippingKind: null,
+} satisfies Partial<CheckoutData>;
+const NO_PAYMENT = {
+  paymentMethod: "",
+  paymentName: "",
+  paymentFee: 0,
+} satisfies Partial<CheckoutData>;
+
+/** Whether the customer has filled in where a parcel goes. */
+const hasAddress = ({ street, city, zip }: CheckoutData) =>
+  [street, city, zip].every((part) => part.trim() !== "");
 
 /** The terms version in force, which the summary links and the order agrees to. */
 async function currentTermsVersion(): Promise<string> {
@@ -102,7 +120,7 @@ export default function CheckoutPage() {
   const clearCart = useCartStore((state) => state.clearCart);
   // The cart may have waited in the browser for days: check prices and stock on arrival.
   const { check } = useCartCheck(mounted);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState<CheckoutStep>("shipping");
   const [data, setData] = useState<CheckoutData>(INITIAL_CHECKOUT);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<SubmitError | null>(null);
@@ -120,6 +138,28 @@ export default function CheckoutPage() {
   /** Set when the chosen method went away meanwhile: its step says so and asks for another. */
   const [shippingGone, setShippingGone] = useState(false);
   const [paymentGone, setPaymentGone] = useState(false);
+  /** Set when the chosen shipping turned out to need an address the customer hasn't given. */
+  const [addressMissing, setAddressMissing] = useState(false);
+
+  const content = useRef<HTMLElement>(null);
+  /**
+   * The page and each step show from the top; a new step's heading takes the focus, so a screen
+   * reader reads it out.
+   */
+  const shown = useRef<CheckoutStep | "result">(step);
+  const showing = result ? "result" : step;
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: "instant" });
+    if (shown.current === showing) return;
+    shown.current = showing;
+    content.current?.querySelector("h1")?.focus({ preventScroll: true });
+  }, [showing]);
+
+  // Whoever empties the cart on a later step and adds something again starts from the first one.
+  const isEmpty = mounted && items.length === 0;
+  useEffect(() => {
+    if (isEmpty) setStep("shipping");
+  }, [isEmpty]);
 
   const changed = items.filter((item) => item.issue);
 
@@ -127,9 +167,28 @@ export default function CheckoutPage() {
     setData((prev) => ({ ...prev, ...patch }));
 
   /**
-   * The methods as the API offers them now: a chosen method that is gone (or a payment that no
-   * longer fits the shipping) sends the customer back to pick another, a changed price is taken
-   * over.
+   * A payment method chosen before may not go with the new shipping (cash needs a pickup): it is
+   * dropped, so its name and fee don't stay in the total.
+   */
+  const chooseShipping = (patch: Partial<CheckoutData>) => {
+    setShippingGone(false);
+    const chosen =
+      Array.isArray(paymentMethods) &&
+      paymentMethods.find((method) => method.code === data.paymentMethod);
+    const fits =
+      chosen &&
+      patch.shippingKind &&
+      paymentFitsShipping(chosen.kind, patch.shippingKind);
+    update({
+      ...patch,
+      ...(!fits && NO_PAYMENT),
+    });
+  };
+
+  /**
+   * The methods as the API offers them now: prices are taken over, and a chosen method that is gone
+   * (or a payment that no longer fits the shipping) leaves the order. The customer goes back to the
+   * first step that needs them again, which says why.
    */
   const refreshMethods = (
     shipping: ShippingMethod[],
@@ -138,31 +197,25 @@ export default function CheckoutPage() {
     setShippingMethods(shipping);
     setPaymentMethods(payment);
     const ship = shipping.find((method) => method.code === data.shippingMethod);
-    if (!ship) {
-      update({
-        shippingMethod: "",
-        shippingName: "",
-        shippingPrice: 0,
-        shippingKind: null,
-      });
-      setShippingGone(true);
-      setStep(SHIPPING_STEP);
-      return;
-    }
-    update({ shippingPrice: ship.price, shippingKind: ship.kind });
     const pay = payment.find(
       (method) =>
         method.code === data.paymentMethod &&
-        paymentFitsShipping(method.kind, ship.kind),
+        (!ship || paymentFitsShipping(method.kind, ship.kind)),
     );
-    if (!pay) {
-      update({ paymentMethod: "", paymentName: "", paymentFee: 0 });
-      setPaymentGone(true);
-      setStep(PAYMENT_STEP);
-      return;
-    }
-    update({ paymentFee: pay.fee });
-    setError("cartChanged");
+    update({
+      ...(ship
+        ? { shippingPrice: ship.price, shippingKind: ship.kind }
+        : NO_SHIPPING),
+      ...(pay ? { paymentFee: pay.fee } : NO_PAYMENT),
+    });
+    const addressNeeded = ship?.kind === "delivery" && !hasAddress(data);
+    setShippingGone(!ship);
+    setAddressMissing(addressNeeded);
+    setPaymentGone(!pay);
+    if (!ship) setStep("shipping");
+    else if (addressNeeded) setStep("contact");
+    else if (!pay) setStep("payment");
+    else setError("cartChanged");
   };
 
   /** New terms were published meanwhile: link them, and the customer agrees to them anew. */
@@ -189,9 +242,12 @@ export default function CheckoutPage() {
         customerLastName: data.customerLastName,
         customerEmail: data.customerEmail,
         customerPhone: data.customerPhone || undefined,
-        street: data.street,
-        city: data.city,
-        zip: data.zip,
+        // No address for an order the customer picks up, even if one was typed in before.
+        ...(data.shippingKind === "delivery" && {
+          street: data.street,
+          city: data.city,
+          zip: data.zip,
+        }),
         shippingMethod: data.shippingMethod,
         paymentMethod: data.paymentMethod,
         items: items.map((i) => ({
@@ -234,7 +290,7 @@ export default function CheckoutPage() {
 
   if (result) {
     return (
-      <section className="mx-auto max-w-lg px-4 py-16 sm:px-6">
+      <section ref={content} className="mx-auto max-w-lg px-4 py-16 sm:px-6">
         <PaymentResult result={result} />
       </section>
     );
@@ -252,86 +308,93 @@ export default function CheckoutPage() {
     );
   }
 
-  if (items.length === 0) {
-    return (
-      <div className="mx-auto max-w-lg px-4 py-32 text-center">
-        <p className="mb-6 text-stone-500">{t("emptyCart")}</p>
-        <Link
-          href="/shop"
-          className="bg-moss hover:bg-moss-deep inline-block px-8 py-3 text-sm tracking-widest text-[#fafaf8] uppercase transition-colors"
-        >
-          {t("goToShop")}
-        </Link>
-      </div>
-    );
-  }
+  if (isEmpty) return <EmptyCheckout />;
+
+  /** The last step lists every line itself. */
+  const isSummary = step === "summary";
 
   return (
-    <section className="mx-auto max-w-lg px-4 py-16 sm:px-6">
-      <div className="mb-10 flex justify-center">
-        <StepIndicator current={step} />
+    <>
+      {!isSummary && <OrderOverviewLine items={items} data={data} />}
+      <div
+        className={`mx-auto px-4 pt-6 pb-16 md:pt-12 md:pb-24 ${
+          isSummary
+            ? "max-w-xl"
+            : "max-w-xl lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14 lg:px-8"
+        }`}
+      >
+        <section ref={content}>
+          <div className="mb-8">
+            <StepIndicator current={step} />
+          </div>
+
+          {/* Before the form, not only on the summary: a change found on arrival shows at once. */}
+          {changed.length > 0 && !isSummary && (
+            <div
+              className="mb-8 border border-amber-200 bg-amber-50/60 px-4 pt-4"
+              role="status"
+            >
+              <p className="mb-3 text-sm text-stone-700">
+                {t("cartChangedTitle")}
+              </p>
+              <ul className="flex flex-col gap-4">
+                {changed.map((item) => (
+                  <CartLine key={item.productId} item={item} />
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {step === "shipping" && (
+            <ShippingStep
+              data={data}
+              methods={shippingMethods}
+              gone={shippingGone}
+              onChange={chooseShipping}
+              onNext={() => setStep("contact")}
+            />
+          )}
+          {step === "contact" && (
+            <ContactStep
+              data={data}
+              addressMissing={addressMissing}
+              onChange={update}
+              onNext={() => {
+                setAddressMissing(false);
+                setStep("payment");
+              }}
+              onBack={() => setStep("shipping")}
+            />
+          )}
+          {step === "payment" && (
+            <PaymentStep
+              data={data}
+              methods={paymentMethods}
+              gone={paymentGone}
+              onChange={(patch) => {
+                setPaymentGone(false);
+                update(patch);
+              }}
+              onNext={() => setStep("summary")}
+              onBack={() => setStep("contact")}
+            />
+          )}
+          {isSummary && (
+            <SummaryStep
+              data={data}
+              onChange={update}
+              items={items}
+              onSubmit={handleSubmit}
+              onBack={() => setStep("payment")}
+              loading={loading}
+              error={error}
+              termsVersion={termsVersion}
+            />
+          )}
+        </section>
+
+        {!isSummary && <OrderOverviewAside items={items} data={data} />}
       </div>
-
-      {/* Before the form, not only on the summary: a change found on arrival shows at once. */}
-      {changed.length > 0 && step < SUMMARY_STEP && (
-        <div
-          className="mb-8 border border-amber-200 bg-amber-50/60 px-4 pt-4"
-          role="status"
-        >
-          <p className="mb-3 text-sm text-stone-700">{t("cartChangedTitle")}</p>
-          <ul className="flex flex-col gap-4">
-            {changed.map((item) => (
-              <CartLine key={item.productId} item={item} />
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {step === 0 && (
-        <Step1Contact
-          data={data}
-          onChange={update}
-          onNext={() => setStep(SHIPPING_STEP)}
-        />
-      )}
-      {step === SHIPPING_STEP && (
-        <Step2Shipping
-          data={data}
-          methods={shippingMethods}
-          gone={shippingGone}
-          onChange={(patch) => {
-            setShippingGone(false);
-            update(patch);
-          }}
-          onNext={() => setStep(PAYMENT_STEP)}
-          onBack={() => setStep(0)}
-        />
-      )}
-      {step === PAYMENT_STEP && (
-        <Step3Payment
-          data={data}
-          methods={paymentMethods}
-          gone={paymentGone}
-          onChange={(patch) => {
-            setPaymentGone(false);
-            update(patch);
-          }}
-          onNext={() => setStep(SUMMARY_STEP)}
-          onBack={() => setStep(SHIPPING_STEP)}
-        />
-      )}
-      {step === SUMMARY_STEP && (
-        <Step4Summary
-          data={data}
-          onChange={update}
-          items={items}
-          onSubmit={handleSubmit}
-          onBack={() => setStep(PAYMENT_STEP)}
-          loading={loading}
-          error={error}
-          termsVersion={termsVersion}
-        />
-      )}
-    </section>
+    </>
   );
 }

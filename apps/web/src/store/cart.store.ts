@@ -31,8 +31,11 @@ export type CheckedProduct = Product | null;
 
 interface CartStore {
   items: CartItem[];
+  /** The line the last piece went into, until the visitor has seen it said; never saved. */
+  lastAdded: CartItem | null;
   /** Adds one piece: a new line, or one more of a line already there (never past the stock). */
   addItem: (product: Product) => void;
+  dismissAdded: () => void;
   setQuantity: (productId: string, quantity: number) => void;
   removeItem: (productId: string) => void;
   clearCart: () => void;
@@ -106,27 +109,31 @@ export const useCartStore = create<CartStore>()(
   persist(
     (set) => ({
       items: [],
+      lastAdded: null,
 
       addItem: (product) =>
         set((state) => {
           const existing = state.items.find((i) => i.productId === product.id);
           if (!existing) {
             if (product.stockCount <= 0) return state;
-            return {
-              items: [...state.items, { ...snapshot(product), quantity: 1 }],
-            };
+            const line = { ...snapshot(product), quantity: 1 };
+            return { items: [...state.items, line], lastAdded: line };
           }
           const updated = { ...existing, ...snapshot(product) };
           const quantity = Math.min(
             existing.quantity + 1,
             maxQuantity(updated),
           );
+          const line = { ...updated, quantity };
           return {
             items: state.items.map((i) =>
-              i.productId === product.id ? { ...updated, quantity } : i,
+              i.productId === product.id ? line : i,
             ),
+            lastAdded: line,
           };
         }),
+
+      dismissAdded: () => set({ lastAdded: null }),
 
       setQuantity: (productId, quantity) =>
         set((state) => ({
@@ -159,6 +166,7 @@ export const useCartStore = create<CartStore>()(
     {
       name: "klotilda-cart",
       version: STORE_VERSION,
+      partialize: ({ items }) => ({ items }),
       migrate: (persisted) => {
         const legacy =
           (persisted as { items?: LegacyCartItem[] } | undefined)?.items ?? [];

@@ -1,106 +1,70 @@
 import Image from "next/image";
 import { useTranslations } from "next-intl";
+import { Link } from "@/i18n/navigation";
 import { getHeroTranslations } from "@/i18n/home";
 
-// The scroll effects (image drift, content shrinking and fading, the darkening scrim) are CSS
-// scroll-driven animations — see `.hero` in globals.css. The hero pins while "O mně" scrolls up
-// over it, then hands off to the normal flow.
-export default function HeroSection({ photo }: { photo: string }) {
+const BUTTON =
+  "flex min-h-12 flex-1 items-center justify-center px-6 text-base transition-colors md:flex-none md:px-10";
+
+/** The large photo with the headline; low enough for the next section to show under it. */
+export default function HeroSection({
+  photo,
+  shop,
+  gallery,
+}: {
+  photo: string;
+  /** Whether the site shows the shop (open or paused). */
+  shop: boolean;
+  /** Whether the page has a gallery to scroll to. */
+  gallery: boolean;
+}) {
   const t = useTranslations("home");
   const hero = getHeroTranslations(t);
 
   return (
-    <section id="hero" className="hero relative h-[150svh]">
-      <div className="sticky top-16 z-0 flex h-[calc(100svh-4rem)] flex-col items-center justify-center overflow-hidden px-4 text-center">
-        <div aria-hidden="true" className="hero-image absolute inset-[-12%]">
-          <Image
-            src={photo}
-            alt=""
-            fill
-            className="object-cover"
-            sizes="100vw"
-            priority
-          />
-        </div>
+    <section
+      id="hero"
+      className="relative flex min-h-[27.5rem] flex-col justify-end overflow-hidden md:h-[70svh] md:max-h-[42rem]"
+    >
+      <Image
+        src={photo}
+        alt=""
+        fill
+        className="object-cover"
+        sizes="100vw"
+        priority
+      />
+      {/* Keeps the white text readable on any photo. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 bg-linear-to-b from-[#141c10]/20 to-[#141c10]/70"
+      />
 
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{ background: "rgba(80, 100, 70, 0.2)" }}
-        />
-        <div
-          aria-hidden="true"
-          className="hero-scrim pointer-events-none absolute inset-0 bg-[#141a10] opacity-0"
-        />
-
-        <div className="hero-content relative z-10 flex flex-col items-center">
-          <h1
-            className="font-serif text-7xl font-light tracking-[0.15em] md:text-[9rem] md:leading-none"
-            style={{
-              animation: "fade-up 0.9s ease both",
-              animationDelay: "0.15s",
-              color: "#ffffff",
-              textShadow:
-                "0 2px 6px rgba(0,0,0,0.25), 0 12px 48px rgba(0,0,0,0.35), 0 1px 0 rgba(255,255,255,0.6)",
-            }}
-          >
-            {hero.title}
-          </h1>
-
-          <div
-            className="mt-8 flex items-center gap-5"
-            style={{
-              animation: "fade-up 0.9s ease both",
-              animationDelay: "0.3s",
-            }}
-          >
-            <div
-              className="h-px w-20"
-              style={{ background: "rgba(255,255,255,0.5)" }}
-            />
-            <p
-              className="text-sm font-light tracking-[0.35em] uppercase"
-              style={{
-                color: "#ffffff",
-                textShadow: "0 1px 10px rgba(0,0,0,0.5)",
-              }}
+      <div className="relative mx-auto w-full max-w-6xl px-4 pt-24 pb-8 text-white md:px-8 md:pb-14">
+        <p className="mb-3 text-xs tracking-[0.2em] uppercase md:text-sm">
+          {hero.subtitle}
+        </p>
+        <h1 className="max-w-3xl font-serif text-[2.5rem] leading-[1.08] font-medium text-balance md:text-6xl lg:text-7xl">
+          {hero.headline}
+        </h1>
+        <div className="mt-6 flex gap-3 md:mt-8">
+          {shop && (
+            <Link
+              href="/shop"
+              className={`${BUTTON} bg-moss hover:bg-moss-deep font-medium`}
             >
-              {hero.subtitle}
-            </p>
-            <div
-              className="h-px w-20"
-              style={{ background: "rgba(255,255,255,0.5)" }}
-            />
-          </div>
+              {hero.shop}
+            </Link>
+          )}
+          {gallery && (
+            <a
+              href="#gallery"
+              className={`${BUTTON} border border-white/70 bg-white/15 hover:bg-white/25`}
+            >
+              {hero.gallery}
+            </a>
+          )}
         </div>
-
-        <a
-          href="#about"
-          aria-label={hero.scroll}
-          className="hero-scroll absolute bottom-10 flex flex-col items-center gap-3"
-          style={{
-            animation: "fade-up 0.9s ease both",
-            animationDelay: "0.6s",
-          }}
-        >
-          <span className="text-xs tracking-[0.35em] uppercase">
-            {hero.scroll}
-          </span>
-          <svg
-            width="22"
-            height="34"
-            viewBox="0 0 22 34"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.2"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            className="animate-bounce"
-          >
-            <line x1="11" y1="1" x2="11" y2="27" />
-            <polyline points="3,19 11,27 19,19" />
-          </svg>
-        </a>
       </div>
     </section>
   );

@@ -28,7 +28,7 @@ export default async function WriteReviewPage({ params, searchParams }: Props) {
   return (
     <section className="bg-paper min-h-[60vh]">
       <div className="mx-auto max-w-2xl px-4 pt-16 pb-24 md:px-8 md:pt-24 md:pb-32">
-        <h1 className="font-serif text-3xl font-light tracking-[0.12em] text-stone-800 md:text-4xl">
+        <h1 className="font-serif text-3xl font-medium text-stone-800 md:text-4xl">
           {t("title")}
         </h1>
         <ReviewForm token={typeof token === "string" ? token : ""} />

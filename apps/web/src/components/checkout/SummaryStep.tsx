@@ -7,7 +7,9 @@ import {
 } from "@klotilda/domain";
 import { Link } from "@/i18n/navigation";
 import CartLine from "@/components/shop/CartLine";
-import { cartTotal, isBlocked, type CartItem } from "@/store/cart.store";
+import { isBlocked, type CartItem } from "@/store/cart.store";
+import OrderTotals from "./OrderTotals";
+import StepHeading from "./StepHeading";
 import { CheckoutData } from "./types";
 
 /**
@@ -26,6 +28,18 @@ const ERROR_MESSAGES = {
   failed: "error",
 } as const;
 
+/** What the customer filled in, for a last look: the address only when there is a delivery. */
+function contactLines(data: CheckoutData): string[] {
+  return [
+    `${data.customerFirstName} ${data.customerLastName}`,
+    data.customerEmail,
+    data.customerPhone,
+    data.shippingKind === "delivery"
+      ? `${data.street}, ${data.zip} ${data.city}`
+      : "",
+  ].filter((line) => line.trim() !== "");
+}
+
 interface Props {
   data: CheckoutData;
   onChange: (data: Partial<CheckoutData>) => void;
@@ -38,7 +52,7 @@ interface Props {
   termsVersion: string | null | "error";
 }
 
-export default function Step4Summary({
+export default function SummaryStep({
   data,
   onChange,
   items,
@@ -50,7 +64,6 @@ export default function Step4Summary({
 }: Props) {
   const t = useTranslations("checkout");
   const tCart = useTranslations("cart");
-  const total = cartTotal(items) + data.shippingPrice + data.paymentFee;
   const blocked = items.some(isBlocked);
   const termsBox = useRef<HTMLInputElement>(null);
   const [termsMissing, setTermsMissing] = useState(false);
@@ -83,54 +96,28 @@ export default function Step4Summary({
 
   return (
     <div className="flex flex-col gap-6">
-      {/* Items */}
-      <div>
-        <p className="mb-3 text-xs tracking-widest text-stone-400 uppercase">
-          {t("summary.items")}
-        </p>
-        <ul className="flex flex-col gap-4">
-          {items.map((item) => (
-            <CartLine key={item.productId} item={item} />
-          ))}
-        </ul>
-      </div>
+      <StepHeading title={t("headings.summary")} />
 
-      {/* Shipping + total */}
-      <div className="flex flex-col gap-2 border-t border-stone-100 pt-4">
-        <div className="flex justify-between text-sm text-stone-500">
-          <span>
-            {t("summary.shipping")} — {data.shippingName}
-          </span>
-          <span>
-            {data.shippingPrice === 0
-              ? t("shipping.free")
-              : `${data.shippingPrice} ${t("currency")}`}
-          </span>
-        </div>
-        <div className="flex justify-between text-sm text-stone-500">
-          <span>
-            {t("summary.payment")} — {data.paymentName}
-          </span>
-          {data.paymentFee > 0 && (
-            <span>
-              {data.paymentFee} {t("currency")}
-            </span>
-          )}
-        </div>
-        <div className="flex justify-between text-base font-medium text-stone-800">
-          <span>{t("summary.total")}</span>
-          <span className="tabular-nums">
-            {total.toLocaleString("cs-CZ")} {t("currency")}
-          </span>
-        </div>
-      </div>
+      <ul className="flex flex-col gap-4">
+        {items.map((item) => (
+          <CartLine key={item.productId} item={item} />
+        ))}
+      </ul>
+
+      <OrderTotals items={items} data={data} />
+
+      <dl className="border-t border-stone-200 pt-4 text-sm text-stone-700">
+        <dt className="font-medium text-stone-800">{t("steps.contact")}</dt>
+        {contactLines(data).map((line) => (
+          <dd key={line} className="break-words">
+            {line}
+          </dd>
+        ))}
+      </dl>
 
       {/* Notes */}
       <div className="flex flex-col gap-1">
-        <label
-          htmlFor="checkout-notes"
-          className="text-xs tracking-wide text-stone-500"
-        >
+        <label htmlFor="checkout-notes" className="text-sm text-stone-700">
           {t("summary.notes")}
         </label>
         <textarea
@@ -138,12 +125,12 @@ export default function Step4Summary({
           value={data.notes}
           onChange={(e) => onChange({ notes: e.target.value })}
           rows={3}
-          className="resize-none border border-stone-200 bg-white px-3 py-2 text-base text-stone-800 outline-none focus:border-stone-500 md:text-sm"
+          className="focus:border-moss resize-none border border-stone-400 bg-white px-3 py-2 text-base text-stone-800 outline-none"
         />
       </div>
 
       {/* The terms: ticked by the customer, never in advance (§ 1826a of the Civil Code). */}
-      <div className="flex flex-col gap-3 border-t border-stone-100 pt-4">
+      <div className="flex flex-col gap-3 border-t border-stone-200 pt-4">
         <label className="flex cursor-pointer items-start gap-3 text-sm leading-relaxed text-stone-600">
           <input
             ref={termsBox}
@@ -174,7 +161,7 @@ export default function Step4Summary({
             {t("summary.termsRequired")}
           </p>
         )}
-        <p className="text-xs leading-relaxed text-stone-400">
+        <p className="text-sm leading-relaxed text-stone-600">
           {t.rich("summary.privacy", {
             privacy: (chunks) => legalLink(LEGAL_PATHS.privacy, chunks),
           })}
@@ -199,22 +186,22 @@ export default function Step4Summary({
         )
       )}
 
-      <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={onBack}
-          disabled={loading}
-          className="flex-1 border border-stone-300 py-3 text-sm tracking-widest text-stone-600 uppercase transition-colors hover:border-stone-500 disabled:opacity-40"
-        >
-          {t("back")}
-        </button>
+      <div className="flex flex-col gap-2">
         <button
           type="button"
           onClick={submit}
           disabled={loading || blocked || !termsKnown}
-          className="bg-moss hover:bg-moss-deep flex-1 py-3 text-sm tracking-widest text-[#fafaf8] uppercase transition-colors disabled:opacity-40"
+          className="bg-moss hover:bg-moss-deep min-h-13 px-4 text-base font-medium text-[#fafaf8] transition-colors disabled:opacity-40"
         >
           {loading ? t("loading") : t("summary.confirm")}
+        </button>
+        <button
+          type="button"
+          onClick={onBack}
+          disabled={loading}
+          className="text-moss-deep min-h-11 text-sm underline underline-offset-4 hover:text-stone-900 disabled:opacity-40"
+        >
+          {t("back")}
         </button>
       </div>
     </div>

@@ -1,23 +1,18 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { ApiError } from "@eleansphere/entity-core";
 import { useTranslations } from "next-intl";
 import { getProduct, type Product } from "@/services";
 import AddToCartButton from "@/components/shop/AddToCartButton";
+import StockLabel from "@/components/shop/StockLabel";
 
 /**
  * Price, availability and the add-to-cart button. The page around it may be served from cache;
  * this part looks at the shop again once the page is open, so a piece sold meanwhile shows as
- * sold out straight away. `children` (the description) sits between the stock and the button.
+ * sold out straight away.
  */
-export default function ProductPurchase({
-  product,
-  children,
-}: {
-  product: Product;
-  children?: ReactNode;
-}) {
+export default function ProductPurchase({ product }: { product: Product }) {
   const t = useTranslations("shop");
   const [live, setLive] = useState(product);
 
@@ -36,38 +31,15 @@ export default function ProductPurchase({
     };
   }, [product.id]);
 
-  const inStock = live.stockCount > 0;
-
   return (
     <>
-      <p className="mt-5 text-2xl font-light text-stone-800 tabular-nums">
-        {live.price.toLocaleString("cs-CZ")}&nbsp;
-        <span className="text-lg text-stone-500">{t("currency")}</span>
+      <p className="mt-3 text-2xl font-medium text-stone-800 tabular-nums">
+        {live.price.toLocaleString("cs-CZ")}&nbsp;{t("currency")}
       </p>
-
-      <div className="my-7 h-px bg-stone-200" />
-
-      <p className="mb-6 flex items-center gap-2.5 text-[0.7rem] tracking-[0.2em] uppercase">
-        <span
-          aria-hidden="true"
-          className={`h-1.5 w-1.5 rounded-full ${inStock ? "bg-moss" : "bg-stone-300"}`}
-        />
-        {!inStock ? (
-          <span className="text-stone-400">{t("soldOut")}</span>
-        ) : live.stockCount === 1 ? (
-          <span className="text-moss">{t("lastPieceOriginal")}</span>
-        ) : (
-          <span className="text-moss">
-            {t("piecesInStock", { count: live.stockCount })}
-          </span>
-        )}
+      <p className="mt-1 mb-5 text-base">
+        <StockLabel stockCount={live.stockCount} />
       </p>
-
-      {children}
-
-      <div className="mt-auto">
-        <AddToCartButton product={live} />
-      </div>
+      <AddToCartButton product={live} />
     </>
   );
 }

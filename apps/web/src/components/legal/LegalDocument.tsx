@@ -65,7 +65,7 @@ function renderBlock(block: LegalBlock, key: number): ReactNode {
         <h2
           key={key}
           id={block.id}
-          className="mt-12 mb-4 scroll-mt-24 font-serif text-xl font-light tracking-[0.06em] text-stone-800 md:text-2xl"
+          className="mt-12 mb-4 scroll-mt-24 font-serif text-xl font-medium text-stone-800 md:text-2xl"
         >
           {inline(block.spans)}
         </h2>

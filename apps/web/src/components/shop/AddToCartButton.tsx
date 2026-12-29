@@ -19,11 +19,11 @@ const ICON_PATHS: Record<State, string> = {
 };
 
 const STATE_CLASS: Record<State, string> = {
-  paused: "cursor-not-allowed bg-stone-100 text-stone-400",
-  soldOut: "cursor-not-allowed bg-stone-100 text-stone-400",
+  paused: "cursor-not-allowed bg-stone-100 text-stone-600",
+  soldOut: "cursor-not-allowed bg-stone-100 text-stone-600",
   add: "bg-moss text-[#fafaf8] hover:bg-moss-deep",
   addAnother: "bg-moss text-[#fafaf8] hover:bg-moss-deep",
-  full: "cursor-default bg-stone-200 text-stone-500",
+  full: "cursor-default bg-stone-200 text-stone-700",
 };
 
 /** What the button offers: nothing for a sold-out piece or in a paused shop. */
@@ -59,7 +59,7 @@ export default function AddToCartButton({ product }: { product: Product }) {
       type="button"
       onClick={() => addItem(product)}
       disabled={state !== "add" && state !== "addAnother"}
-      className={`flex w-full items-center justify-center gap-2.5 py-3.5 text-sm font-medium tracking-widest uppercase transition-colors ${STATE_CLASS[state]}`}
+      className={`flex min-h-13 w-full items-center justify-center gap-2.5 text-base font-medium transition-colors ${STATE_CLASS[state]}`}
     >
       <svg
         className="h-4 w-4"

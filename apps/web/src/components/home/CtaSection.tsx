@@ -4,65 +4,32 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { getCtaTranslations } from "@/i18n/home";
 import FadeIn from "@/components/ui/FadeIn";
+import SectionHeading from "@/components/ui/SectionHeading";
 import { useShopStatus } from "@/components/shop/ShopStatusProvider";
 
+/** A word about the shop while the page has no pieces of it to show: hidden, or sold out. */
 export default function CtaSection() {
   const t = useTranslations("home");
   const cta = getCtaTranslations(t);
   const { mode } = useShopStatus();
 
   return (
-    <section
-      className="relative z-30 pt-20 pb-24 md:py-36"
-      style={{
-        background:
-          "linear-gradient(135deg, #e8dece 0%, #d9c9ae 50%, #ccbb9c 100%)",
-        marginTop: "-3rem",
-        boxShadow: "0 -20px 44px -22px rgba(55, 48, 38, 0.22)",
-      }}
-    >
+    <section className="bg-[#e8dece] py-14 md:py-24">
       <FadeIn className="mx-auto max-w-2xl px-4 text-center">
-        <div
-          className="mx-auto mb-10 flex items-center justify-center gap-4"
-          aria-hidden="true"
-        >
-          <div className="h-px w-12 bg-stone-600/30" />
-          <svg
-            width="14"
-            height="14"
-            viewBox="0 0 14 14"
-            fill="none"
-            className="text-stone-600/40"
-          >
-            <path
-              d="M7 0Q7 7 14 7Q7 7 7 14Q7 7 0 7Q7 7 7 0Z"
-              fill="currentColor"
-            />
-          </svg>
-          <div className="h-px w-12 bg-stone-600/30" />
-        </div>
-
-        <h2 className="font-serif text-4xl font-light tracking-[0.15em] text-stone-800 md:text-5xl">
-          {cta.title}
-        </h2>
-        <p className="mt-5 text-sm tracking-wide text-stone-600">
-          {cta.subtitle}
-        </p>
+        <SectionHeading title={cta.title} subtitle={cta.subtitle} />
         {mode !== "hidden" ? (
           <Link
             href="/shop"
-            className="hover:border-moss hover:bg-moss mt-10 inline-block border border-stone-700 px-10 py-3.5 text-[0.7rem] tracking-[0.3em] text-stone-700 uppercase transition-all hover:text-[#fafaf8]"
+            className="bg-moss hover:bg-moss-deep mt-8 inline-flex min-h-12 items-center px-10 text-base font-medium text-[#fafaf8] transition-colors"
           >
             {cta.button}
           </Link>
         ) : (
-          <div className="mt-10 flex flex-col items-center gap-3">
-            <span className="text-[0.7rem] tracking-[0.3em] text-stone-500 uppercase">
-              {cta.soon}
-            </span>
+          <div className="mt-8 flex flex-col items-center gap-2 text-base">
+            <span className="text-stone-700">{cta.soon}</span>
             <a
               href="#contact"
-              className="hover:text-moss text-sm tracking-wide text-stone-700 underline underline-offset-4 transition-colors"
+              className="py-1 text-stone-800 underline underline-offset-4 transition-colors hover:text-stone-950"
             >
               {cta.soonLink}
             </a>

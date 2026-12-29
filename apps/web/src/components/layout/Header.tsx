@@ -19,13 +19,14 @@ export default async function Header({ shop }: { shop: boolean }) {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 md:px-8">
         <Link
           href="/"
-          className="wordmark-moss font-serif text-xl tracking-[0.2em]"
+          className="wordmark-moss font-serif text-2xl font-semibold tracking-[0.14em]"
         >
           KLOTILDA
         </Link>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2 md:gap-5">
+          {/* The cart stands left of the phone's menu button, right of the desktop links. */}
+          <div className="md:order-1">{shop && <CartDrawer />}</div>
           <Navigation links={links} />
-          {shop && <CartDrawer />}
         </div>
       </div>
     </header>

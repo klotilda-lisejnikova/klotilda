@@ -5,7 +5,7 @@ export default function PrintButton({ label }: { label: string }) {
     <button
       type="button"
       onClick={() => window.print()}
-      className="border-moss text-moss hover:bg-moss inline-flex items-center gap-2 border px-5 py-2 text-xs tracking-[0.2em] uppercase transition-colors hover:text-[#fafaf8]"
+      className="border-moss text-moss hover:bg-moss inline-flex items-center gap-2 border px-5 py-2 text-xs tracking-[0.12em] uppercase transition-colors hover:text-[#fafaf8]"
     >
       <svg
         className="h-4 w-4"
