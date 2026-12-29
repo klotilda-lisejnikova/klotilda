@@ -73,6 +73,16 @@ describe('Website revalidation', () => {
     await vi.waitFor(() => expect(calls).toHaveLength(1), { timeout: 3000 });
   });
 
+  it.each(['shipping-methods/shp1', 'payment-methods/all/order'])(
+    'tells the website when a method it names changes (%s)',
+    async (path) => {
+      await quiet();
+      calls.length = 0;
+      send('PATCH', `/api/${path}`);
+      await vi.waitFor(() => expect(calls).toHaveLength(1), { timeout: 3000 });
+    }
+  );
+
   it("tells the website when the site's texts change", async () => {
     await quiet();
     calls.length = 0;

@@ -5,6 +5,7 @@ import {
   applyAction,
   availableActions,
   customerFields,
+  deliveryAddressFields,
   EMAIL_TEMPLATE_KEYS,
   EMAIL_TEMPLATES,
   isEmailTemplateKey,
@@ -122,9 +123,19 @@ describe('Orders', () => {
         'customerEmail:format',
         'shippingMethod:maxLength',
         'paymentMethod:required',
-        'street:required',
       ])
     );
+    // Whether it is needed depends on the shipping method, by rules of its own.
+    expect(issues.map(({ path }) => path)).not.toContain('street');
+    const address = validateFields(
+      deliveryAddressFields,
+      { street: 'Dlouhá 1' },
+      { mode: 'create' }
+    );
+    expect(address.map(({ path, code }) => `${path}:${code}`)).toEqual([
+      'city:required',
+      'zip:required',
+    ]);
   });
 
   it('read their stored items back', () => {

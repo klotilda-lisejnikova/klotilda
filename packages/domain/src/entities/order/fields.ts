@@ -21,15 +21,25 @@ const NOTES_MAX_LENGTH = 2000;
 const TRACKING_NUMBER_MAX_LENGTH = 60;
 const ACTION_MESSAGE_MAX_LENGTH = 1000;
 
-/** What the customer fills in at checkout. */
+/** Where a parcel goes: an order that is delivered needs all of it, one picked up has none. */
+export const deliveryAddressFields = {
+  street: { type: 'STRING', required: true, maxLength: STREET_MAX_LENGTH },
+  city: { type: 'STRING', required: true, maxLength: CITY_MAX_LENGTH },
+  zip: { type: 'STRING', required: true, maxLength: ZIP_MAX_LENGTH },
+} as const satisfies Fields;
+
+/**
+ * What the customer fills in at checkout. Whether the address is needed depends on the shipping
+ * method, so the checkout checks it by `deliveryAddressFields` once it knows the method.
+ */
 export const customerFields = {
   customerFirstName: { type: 'STRING', required: true, maxLength: NAME_MAX_LENGTH },
   customerLastName: { type: 'STRING', required: true, maxLength: NAME_MAX_LENGTH },
   customerEmail: { type: 'STRING', required: true, format: 'email', maxLength: EMAIL_MAX_LENGTH },
   customerPhone: { type: 'STRING', maxLength: PHONE_MAX_LENGTH },
-  street: { type: 'STRING', required: true, maxLength: STREET_MAX_LENGTH },
-  city: { type: 'STRING', required: true, maxLength: CITY_MAX_LENGTH },
-  zip: { type: 'STRING', required: true, maxLength: ZIP_MAX_LENGTH },
+  street: { type: 'STRING', maxLength: STREET_MAX_LENGTH },
+  city: { type: 'STRING', maxLength: CITY_MAX_LENGTH },
+  zip: { type: 'STRING', maxLength: ZIP_MAX_LENGTH },
   /** A `ShippingMethod`'s code; the checkout refuses one that isn't offered. */
   shippingMethod: { type: 'STRING', required: true, maxLength: CODE_MAX_LENGTH },
   /** A `PaymentMethod`'s code; the checkout refuses one that isn't offered or doesn't fit. */

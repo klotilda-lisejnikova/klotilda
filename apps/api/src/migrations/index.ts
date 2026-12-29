@@ -12,11 +12,14 @@ import { shippingMethods } from './2026-11-01-shipping-methods';
 import { siteTexts } from './2026-11-01-site-texts';
 import { bankAccount } from './2026-12-29-bank-account';
 import { emailPhrases } from './2026-12-29-email-phrases';
+import { homeTexts } from './2026-12-29-home-texts';
 import { legalDueDays } from './2026-12-29-legal-due-days';
 import { moreSiteTexts } from './2026-12-29-more-site-texts';
 import { noticesAndReviewLinks } from './2026-12-29-notices-and-review-links';
+import { optionalOrderAddress } from './2026-12-29-optional-order-address';
 import { orderSettings } from './2026-12-29-order-settings';
 import { paymentOverdueEmail } from './2026-12-29-payment-overdue-email';
+import { productDetails } from './2026-12-29-product-details';
 import { shopState } from './2026-12-29-shop-state';
 
 /**
@@ -44,4 +47,7 @@ export const migrations: Migration[] = [
   emailPhrases,
   moreSiteTexts,
   legalDueDays,
+  productDetails,
+  optionalOrderAddress,
+  homeTexts,
 ];

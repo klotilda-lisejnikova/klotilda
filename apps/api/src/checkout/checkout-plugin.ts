@@ -33,6 +33,7 @@ import { assertShopOpen } from '../shop/shop-state';
 import { createQrPaymentDataUrl, createVariableSymbol } from './qr-payment';
 import { resolveOfferedPayment } from '../payments/payment-methods';
 import { resolveOfferedShipping } from '../shipping/shipping-methods';
+import { resolveDeliveryAddress } from './delivery-address';
 import { readCheckoutRequest } from './read-checkout-request';
 import { assertMailboxWithinLimit } from './recipient-limit';
 
@@ -228,6 +229,7 @@ export function createCheckoutPlugin({
               customer.shippingMethod,
               transaction
             );
+            const address = resolveDeliveryAddress(customer, shipping.shippingKind);
             const payment = await resolveOfferedPayment(
               registry,
               customer.paymentMethod,
@@ -243,6 +245,7 @@ export function createCheckoutPlugin({
             const placed = {
               id: generateId(orderEntity.config.prefix),
               ...customer,
+              ...address,
               ...shipping,
               ...payment,
               totalAmount: itemsTotal + shipping.shippingPrice + payment.paymentFee,
