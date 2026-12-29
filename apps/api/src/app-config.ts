@@ -17,6 +17,7 @@ import {
   galleryItemEntity,
   legalDocumentVersionEntity,
   orderEntity,
+  orderSettingsEntity,
   paymentMethodEntity,
   productEntity,
   reviewEntity,
@@ -62,7 +63,7 @@ export interface AppConfigOverrides {
 const activeUnlessSignedIn: AccessDecider = (req) => (req.user ? true : { active: true });
 
 /**
- * The e-mail templates, the seller and the site texts are fixed rows: the admin edits them, never
+ * The e-mail templates, the order settings, the seller and the site texts are fixed rows: the admin edits them, never
  * adds or removes one.
  */
 const signedInEditingOnly: AccessDecider = (req) =>
@@ -144,6 +145,9 @@ export function buildAppConfig(
         access: { write: signedInExceptCreating },
       },
       [emailTemplateEntity.config.name]: {
+        access: { write: signedInEditingOnly },
+      },
+      [orderSettingsEntity.config.name]: {
         access: { write: signedInEditingOnly },
       },
       [sellerEntity.config.name]: {

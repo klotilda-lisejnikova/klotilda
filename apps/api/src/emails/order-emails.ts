@@ -6,7 +6,6 @@ import {
   legalVersionDate,
   legalVersionPath,
   MAX_RATING,
-  PAYMENT_DUE_DAYS,
 } from '@klotilda/domain';
 import type {
   EmailPlaceholder,
@@ -39,6 +38,8 @@ export interface PlacedOrder {
   variableSymbol: string;
   paymentStatus: PaymentStatus;
   items: OrderItem[];
+  /** When a bank transfer is due. */
+  paymentDueAt?: Date | string | null;
   /** The terms version the order was placed under; orders from before versions have none. */
   termsVersion?: string | null;
 }
@@ -55,6 +56,13 @@ export interface ActionDetails {
   reviewUrlExpiresAt?: Date;
 }
 
+const formatDate = (date: Date | string) =>
+  new Date(date).toLocaleDateString('cs-CZ', {
+    day: 'numeric',
+    month: 'numeric',
+    year: 'numeric',
+    timeZone: 'Europe/Prague',
+  });
 const isPickup = (order: PlacedOrder) => order.shippingKind === 'pickup';
 /** Paid in cash at the pickup, never by transfer: no account, no refund to one. */
 const isCash = (order: PlacedOrder) => order.paymentKind === 'cash';
@@ -150,10 +158,11 @@ function paymentBlocks(order: PlacedOrder, bankAccount: string): EmailBlock[] {
       ],
     },
     { kind: 'paragraph', text: 'Platit můžete i QR kódem ze stránky s potvrzením objednávky.' },
-    {
-      kind: 'paragraph',
-      text: `Zaplaťte prosím do ${PAYMENT_DUE_DAYS} dnů. Nezaplacenou objednávku potom můžeme zrušit a zboží vrátit do nabídky.`,
-    },
+    ...paragraphs(
+      order.paymentDueAt
+        ? `Zaplaťte prosím do ${formatDate(order.paymentDueAt)}. Nezaplacenou objednávku potom můžeme zrušit a zboží vrátit do nabídky.`
+        : undefined
+    ),
   ];
 }
 
@@ -254,14 +263,6 @@ export type ActionEmailKey = Exclude<
   EmailTemplateKey,
   'order-received' | 'new-order' | 'new-review' | 'payment-overdue'
 >;
-
-const formatDate = (date: Date) =>
-  date.toLocaleDateString('cs-CZ', {
-    day: 'numeric',
-    month: 'numeric',
-    year: 'numeric',
-    timeZone: 'Europe/Prague',
-  });
 
 /** The button to write a review, and until when it works. */
 function reviewBlocks({ reviewUrl, reviewUrlExpiresAt }: ActionDetails): EmailBlock[] {

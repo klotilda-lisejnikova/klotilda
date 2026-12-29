@@ -5,6 +5,7 @@ import { useRouter } from 'vue-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import {
   availableActions,
+  DEFAULT_ORDER_DEADLINES,
   holdsPieces,
   parseOrderHistory,
   parseOrderItems,
@@ -21,6 +22,7 @@ import { useListReturn } from '@/app/list-return';
 import { REVIEWS_QUERY_KEY, useOrderReview } from '@/app/reviews';
 import { formatCzk, formatDate, formatDateTime } from '@/app/format';
 import { emailFailed, refreshAfterOrderAction, shouldNotify } from '@/app/order-actions';
+import { useOrderSettings } from '@/app/order-settings';
 import {
   EMAIL_OUTCOME_LABELS,
   NOTIFYING_ACTIONS,
@@ -59,8 +61,13 @@ const actions = computed(() => (order.value ? availableActions(order.value) : []
 const forwardActions = computed(() =>
   actions.value.filter((action) => !SECONDARY_ACTIONS.includes(action))
 );
-/** When the order cancels itself if the transfer doesn't arrive. */
-const cancelsAt = computed(() => (order.value ? unpaidOrderCancelsAt(order.value) : undefined));
+const { data: orderSettings } = useOrderSettings();
+/** When the order cancels itself if the transfer doesn't arrive; the API has the same defaults. */
+const cancelsAt = computed(() => {
+  if (!order.value || orderSettings.value === undefined) return undefined;
+  const { cancelNoticeDays } = orderSettings.value ?? DEFAULT_ORDER_DEADLINES;
+  return unpaidOrderCancelsAt(order.value, cancelNoticeDays);
+});
 const trackingUrl = computed(() => order.value?.trackingUrl ?? undefined);
 const address = computed(() =>
   order.value
@@ -328,6 +335,13 @@ async function copy(text: string, what: string) {
             {{ formatCzk(order.totalAmount) }}
           </dd>
           <span />
+          <template v-if="order.paymentDueAt">
+            <dt class="text-muted">Splatnost</dt>
+            <dd class="font-medium text-highlighted tabular-nums">
+              {{ formatDate(order.paymentDueAt) }}
+            </dd>
+            <span />
+          </template>
         </dl>
       </UCard>
 

@@ -212,6 +212,70 @@ describe('Unpaid orders', () => {
     expect(onRestocked).toHaveBeenCalledTimes(1);
   });
 
+  it('wait as long as the admin set, a placed order keeping its due date', async () => {
+    const { body } = await app.api().get('/api/order-settings').set(asAdmin());
+    expect(body.data).toEqual([
+      expect.objectContaining({ paymentDueDays: 7, cancelNoticeDays: 3 }),
+    ]);
+    const path = `/api/order-settings/${body.data[0].id}`;
+    const save = (settings: object) => app.api().patch(path).set(asAdmin()).send(settings);
+    const placedBefore = await placeOrder();
+
+    expect((await app.api().get('/api/order-settings')).status).toBe(401);
+    expect((await app.api().patch(path).send({ paymentDueDays: 1 })).status).toBe(401);
+    expect((await app.api().delete(path).set(asAdmin())).status).toBe(403);
+    const created = await app
+      .api()
+      .post('/api/order-settings')
+      .set(asAdmin())
+      .send({ paymentDueDays: 1, cancelNoticeDays: 1 });
+    expect(created.status).toBe(403);
+    for (const settings of [{ paymentDueDays: 0 }, { cancelNoticeDays: null }]) {
+      const refused = await save(settings);
+      expect(refused.status).toBe(400);
+      expect(JSON.stringify(refused.body)).toContain(Object.keys(settings)[0]);
+    }
+    expect((await save({ paymentDueDays: 2, cancelNoticeDays: 5 })).status).toBe(200);
+
+    const before = app.outbox.sent.length;
+    const placedAfter = await placeOrder();
+    const dueOn = inDays(2).toLocaleDateString('cs-CZ', { timeZone: 'Europe/Prague' });
+    expect(emailsSince(before, CUSTOMER.customerEmail)[0].text).toContain(
+      `Zaplaťte prosím do ${dueOn}.`
+    );
+    const types = async ({ orderId }: { orderId: string }) =>
+      (await readOrder(orderId)).events.map(({ type }) => type);
+
+    await check(inDays(2.5));
+    expect(await types(placedAfter)).toEqual(['placed', 'payment-overdue']);
+    expect(await types(placedBefore)).toEqual(['placed']);
+    await check(inDays(7));
+    expect(await types(placedAfter)).toEqual(['placed', 'payment-overdue']);
+    await check(inDays(7.6));
+    expect(await types(placedAfter)).toEqual(['placed', 'payment-overdue', 'cancel']);
+    expect(await types(placedBefore)).toEqual(['placed', 'payment-overdue']);
+
+    // Given more time, the order never gets less than it had: 7 days, though 2 are set now.
+    const dueAt = async () => (await readOrder(placedBefore.orderId)).paymentDueAt;
+    const promised = await dueAt();
+    await act(placedBefore.orderId, 'extend-payment');
+    expect(await dueAt()).toBe(promised);
+    expect((await save({ paymentDueDays: 20 })).status).toBe(200);
+    await act(placedBefore.orderId, 'extend-payment');
+    expect(Math.abs(new Date((await dueAt())!).getTime() - inDays(20).getTime())).toBeLessThan(
+      5000
+    );
+
+    const { body: preview } = await app
+      .api()
+      .post('/api/email-templates/all/preview')
+      .set(asAdmin())
+      .send({ key: 'order-received', subject: 'S', heading: 'H', body: '' });
+    const previewDue = inDays(20).toLocaleDateString('cs-CZ', { timeZone: 'Europe/Prague' });
+    expect(preview.text).toContain(`Zaplaťte prosím do ${previewDue}.`);
+    expect((await save({ paymentDueDays: 7, cancelNoticeDays: 3 })).status).toBe(200);
+  });
+
   it('do not add stock twice when cancelled once before and reopened by hand', async () => {
     const { orderId, productId } = await placeOrder();
     await act(orderId, 'cancel');

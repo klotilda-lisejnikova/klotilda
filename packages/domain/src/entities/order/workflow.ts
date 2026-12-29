@@ -3,7 +3,7 @@ import type { OrderStatus, PaymentKind, PaymentStatus, ShippingKind } from '../.
 /**
  * What the admin does with an order, one step at a time. Each action checks the order is in a
  * state where it makes sense, moves the statuses, is written to the order's history and — unless
- * turned off — e-mails the customer. `extend-payment` only writes the history.
+ * turned off — e-mails the customer. `extend-payment` moves the due date instead.
  */
 export const ORDER_ACTIONS = [
   'mark-paid',
@@ -32,6 +32,8 @@ export interface OrderState {
   orderStatus: OrderStatus;
   shippingKind: ShippingKind;
   paymentKind: PaymentKind;
+  /** Unset on cash orders and on orders from before due dates. */
+  paymentDueAt?: string | Date | null;
 }
 
 /**
@@ -80,8 +82,8 @@ const ALLOWED: Record<OrderAction, (order: OrderState) => boolean> = {
     BEING_PREPARED.includes(order.orderStatus),
   // Cash is taken ("Platba dorazila") before the pieces count as handed over.
   'mark-delivered': (order) => HANDED_OVER.includes(order.orderStatus) && !paysAtPickup(order),
-  // The customer gets more time: the unpaid order's days start again (`unpaidOrderStep`).
-  'extend-payment': awaitsTransfer,
+  // Only a due date can move: an order without one is never cancelled by itself.
+  'extend-payment': (order) => awaitsTransfer(order) && Boolean(order.paymentDueAt),
   cancel: (order) => CANCELLABLE.includes(order.orderStatus),
   'mark-refunded': (order) => order.paymentStatus === 'paid' && order.orderStatus === 'cancelled',
 };

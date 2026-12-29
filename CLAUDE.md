@@ -40,8 +40,8 @@ access, the DTO types, the typed clients and the admin's form schema (`formSchem
 model means changing `fields.ts` — plus a migration (below).
 
 Model names (`Product`, `Category`, `GalleryItem`, `Order`, `AdminUser`, `ShippingMethod`,
-`PaymentMethod`, `EmailTemplate`, `Seller`, `LegalDocumentVersion`, `Review`) are the production table names
-(`Products`, …) — never rename them.
+`PaymentMethod`, `OrderSettings`, `EmailTemplate`, `Seller`, `LegalDocumentVersion`, `Review`) are
+the production table names (`Products`, …) — never rename them.
 
 ## Backend
 
@@ -83,17 +83,21 @@ Model names (`Product`, `Category`, `GalleryItem`, `Order`, `AdminUser`, `Shippi
   `hotove`) come from the `2026-11-01-payment-methods` migration, which marks every older order
   as a bank transfer.
 - Unpaid orders (`src/orders/release-unpaid-orders.ts`, checked at start and hourly, started by
-  `index.ts` only): a bank transfer (`AWAITING_TRANSFER`) not paid `PAYMENT_DUE_DAYS` after the last
-  line of its history gets the artist a `payment-overdue` e-mail (a failed one is tried again), and
-  `CANCEL_NOTICE_DAYS` after that notice the order is cancelled like the `cancel` action: pieces back
-  in stock, the customer e-mailed, the website revalidated. The rules are in the domain
-  (`entities/order/unpaid.ts`); the days match the published terms, so change both together. Cash
-  orders and orders from before the history was written are never cancelled this way.
-  `extend-payment` starts the days again.
+  `index.ts` only): a bank transfer (`AWAITING_TRANSFER`) past its `paymentDueAt` gets the artist a
+  `payment-overdue` e-mail (a failed one is tried again), and `cancelNoticeDays` after that notice
+  the order is cancelled like the `cancel` action: pieces back in stock, the customer e-mailed, the
+  website revalidated. The rules are in the domain (`entities/order/unpaid.ts`). Orders without a due
+  date (cash, or from before the history was written) are never cancelled this way.
+- Order settings (`OrderSettings`, `/api/order-settings`): one row (`paymentDueDays`,
+  `cancelNoticeDays`), signed-in admin only, edited only (`signedInEditingOnly`), seeded by the
+  `2026-12-29-order-settings` migration. The checkout turns `paymentDueDays` into the order's
+  `paymentDueAt`, so a change touches no placed order; `extend-payment` counts it again from
+  now, never to an earlier day. The published terms name the same number: changing it means
+  publishing new terms.
 - Order actions: `POST /api/orders/:id/actions/:action` (`src/orders/`), signed-in admin only. The
   steps and when each is allowed are in the domain (`availableActions`, `applyAction` in
   `entities/order/workflow.ts`): mark-paid, ship (parcel number), ready-for-pickup, mark-delivered,
-  extend-payment (an unpaid transfer gets more time, no e-mail), cancel (puts the pieces back in
+  extend-payment (a new due date, no e-mail), cancel (puts the pieces back in
   stock unless `restock: false`), mark-refunded. Each is written to the order's `history` (JSON) and
   e-mails the customer unless `notify: false` or the e-mail is turned off (`skipped` in the
   history); PATCHing the statuses stays for corrections and does neither. `mark-delivered`'s e-mail
@@ -229,8 +233,8 @@ than being cut. Pages use the panel's full width (only an intro paragraph stays 
 with photos sits in two columns with its save bar last, below the photos on a phone; an e-mail or
 legal text's preview stays beside its form on a wide screen, scrolling on its own.
 The sidebar's "Nastavení" group holds the shop's settings (Doprava, Platby, E-maily,
-Prodávající, Texty webu, Právní texty: the shipping and payment methods, the e-mail texts with a
-live preview in a sandboxed `iframe`, the seller's details, the website's texts in Czech and
+Prodávající, Texty webu, Právní texty: the shipping and payment methods, how long unpaid
+orders wait (under Platby), the e-mail texts with a live preview in a sandboxed `iframe`, the seller's details, the website's texts in Czech and
 English side by side, and per legal document its published versions and
 one draft, edited beside a preview the domain's parser renders with today's seller, published
 after a confirmation); it is not on the phone's bottom bar, only in the slide-over.

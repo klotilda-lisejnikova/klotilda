@@ -6,6 +6,7 @@ import { emailTemplateEntity } from './entities/email-template';
 import { galleryItemEntity } from './entities/gallery-item';
 import { legalDocumentVersionEntity } from './entities/legal-document';
 import { orderEntity } from './entities/order';
+import { orderSettingsEntity } from './entities/order-settings';
 import { paymentMethodEntity } from './entities/payment-method';
 import { productEntity } from './entities/product';
 import { reviewEntity } from './entities/review';
@@ -28,6 +29,7 @@ export function createServices(baseUrl: string, tokenSource: AccessTokenSource) 
       products: productEntity,
       gallery: galleryItemEntity,
       orders: orderEntity,
+      orderSettings: orderSettingsEntity,
       shippingMethods: shippingMethodEntity,
       paymentMethods: paymentMethodEntity,
       emailTemplates: emailTemplateEntity,

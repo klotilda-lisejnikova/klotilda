@@ -4,7 +4,7 @@ import { useRouter } from 'vue-router';
 import { useToast } from '@nuxt/ui/composables';
 import type { TableColumn } from '@nuxt/ui';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
-import { parseOrderItems } from '@klotilda/domain';
+import { isPaymentOverdue, parseOrderItems } from '@klotilda/domain';
 import type { Order, OrderAction } from '@klotilda/domain';
 import OrderStatusBadges from '@/components/OrderStatusBadges.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -20,7 +20,7 @@ import {
   ORDER_ACTION_ICONS,
   ORDER_ACTION_LABELS,
 } from '@/app/labels';
-import { daysSince, isPaymentOverdue, ORDER_STAGES } from '@/app/order-stages';
+import { daysSince, ORDER_STAGES } from '@/app/order-stages';
 import { useQueryTab } from '@/app/query-tabs';
 import { useTableSort } from '@/app/table-sort';
 

@@ -1,16 +1,22 @@
 import { createVerifyToken, validateFields, ValidationError } from '@eleansphere/be-core';
 import type { ProjectPlugin } from '@eleansphere/be-core';
 import {
-  CANCEL_NOTICE_DAYS,
+  addDays,
   EMAIL_TEMPLATE_KEYS,
   EMAIL_TEMPLATE_PREVIEW_ROUTE,
   emailTemplateFields,
   pragueDate,
 } from '@klotilda/domain';
-import type { EmailPreview, EmailPreviewRequest, EmailTemplateKey } from '@klotilda/domain';
+import type {
+  EmailPreview,
+  EmailPreviewRequest,
+  EmailTemplateKey,
+  OrderDeadlines,
+} from '@klotilda/domain';
 import type { BankAccount } from '../env';
 import { asyncHandler } from '../http/async-handler';
 import type { ModelRegistry } from '../models-registry';
+import { resolveOrderDeadlines } from '../orders/order-settings';
 import { reviewLinkExpiry, reviewPageUrl } from '../reviews/review-link';
 import { resolveSellerLine } from '../seller/seller';
 import { renderEmail } from './email-layout';
@@ -24,8 +30,6 @@ import {
 } from './order-emails';
 import type { ActionDetails, PlacedOrder } from './order-emails';
 
-const DAY_MS = 86_400_000;
-
 export interface EmailPreviewPluginOptions {
   registry: ModelRegistry;
   jwtSecret: string;
@@ -34,7 +38,7 @@ export interface EmailPreviewPluginOptions {
 }
 
 /** An order to show the e-mails on: delivered and paid by transfer, or picked up for cash. */
-function sampleOrder(key: EmailTemplateKey): PlacedOrder {
+function sampleOrder(key: EmailTemplateKey, { paymentDueDays }: OrderDeadlines): PlacedOrder {
   const pickup = key === 'ready-for-pickup';
   return {
     id: 'ord_sample',
@@ -53,6 +57,7 @@ function sampleOrder(key: EmailTemplateKey): PlacedOrder {
     totalAmount: pickup ? 1200 : 1299,
     variableSymbol: '2611011234',
     paymentStatus: key === 'cancel' || key === 'mark-refunded' ? 'paid' : 'pending',
+    paymentDueAt: pickup ? null : addDays(new Date(), paymentDueDays),
     items: [{ productId: 'prod_sample', name: 'Váza s modrou glazurou', price: 1200, quantity: 1 }],
     termsVersion: pragueDate(new Date()),
   };
@@ -67,8 +72,6 @@ function sampleDetails(siteUrl: string): ActionDetails {
     reviewUrlExpiresAt: reviewLinkExpiry(new Date()),
   };
 }
-
-const sampleCancelsAt = () => new Date(Date.now() + CANCEL_NOTICE_DAYS * DAY_MS);
 
 const SAMPLE_REVIEW = {
   rating: 5,
@@ -100,14 +103,17 @@ function readPreviewRequest(body: unknown): EmailPreviewRequest {
 
 function previewContent(
   { key, ...text }: EmailPreviewRequest,
+  deadlines: OrderDeadlines,
   bankAccount: BankAccount,
   siteUrl: string
 ): EmailContent {
-  const order = sampleOrder(key);
+  const order = sampleOrder(key, deadlines);
   if (key === 'order-received') return orderReceivedEmail(order, bankAccount.display, text);
   if (key === 'new-order') return newOrderEmail(order, text);
   if (key === 'new-review') return newReviewEmail(order, SAMPLE_REVIEW, text);
-  if (key === 'payment-overdue') return paymentOverdueEmail(order, sampleCancelsAt(), text);
+  if (key === 'payment-overdue') {
+    return paymentOverdueEmail(order, addDays(new Date(), deadlines.cancelNoticeDays), text);
+  }
   return orderActionEmail(key, order, sampleDetails(siteUrl), text);
 }
 
@@ -127,7 +133,9 @@ export function createEmailPreviewPlugin({
         EMAIL_TEMPLATE_PREVIEW_ROUTE,
         createVerifyToken(jwtSecret),
         asyncHandler(async (req, res) => {
-          const content = previewContent(readPreviewRequest(req.body), bankAccount, siteUrl);
+          const request = readPreviewRequest(req.body);
+          const deadlines = await resolveOrderDeadlines(registry);
+          const content = previewContent(request, deadlines, bankAccount, siteUrl);
           const sellerLine = await resolveSellerLine(registry);
           const answer: EmailPreview = renderEmail(content, { siteUrl, sellerLine });
           res.json(answer);

@@ -1,4 +1,3 @@
-import { CANCEL_NOTICE_DAYS, PAYMENT_DUE_DAYS } from '@klotilda/domain';
 import type {
   EmailPlaceholder,
   EmailTemplateKey,
@@ -89,7 +88,8 @@ export const ORDER_ACTION_HINTS: Record<OrderAction, string> = {
     'Zákazník dostane e-mail, že si objednávku může vyzvednout. Napište mu, kde a kdy — jinak ho e-mail požádá, ať se ozve.',
   'mark-delivered':
     'Objednávka se uzavře a zákazník dostane poděkování s odkazem, kde může napsat recenzi.',
-  'extend-payment': `Zákazník má na zaplacení znovu ${PAYMENT_DUE_DAYS} dní ode dneška. Žádný e-mail se mu nepošle.`,
+  'extend-payment':
+    'Zákazník má na zaplacení znovu celou lhůtu ode dneška, podle nastavení v Platbách. Žádný e-mail se mu nepošle.',
   cancel: 'Zákazník dostane e-mail o zrušení; zaplacenou objednávku mu slíbí vrátit peníze.',
   'mark-refunded': 'Zákazník dostane e-mail, že jste mu peníze poslali zpět.',
 };
@@ -174,7 +174,7 @@ export const EMAIL_TEMPLATE_LABELS: Record<EmailTemplateKey, { name: string; whe
   },
   'payment-overdue': {
     name: 'Nezaplacená objednávka (pro vás)',
-    when: `Vám, když objednávka není ${PAYMENT_DUE_DAYS} dní zaplacená. Za další ${CANCEL_NOTICE_DAYS} dny se sama zruší, i když tento e-mail vypnete.`,
+    when: 'Vám, když převod nedorazí do splatnosti. Nezaplacená objednávka se po čase sama zruší, i když tento e-mail vypnete. Lhůty nastavíte v Platbách.',
   },
 };
 

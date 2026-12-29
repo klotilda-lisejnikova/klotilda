@@ -1,6 +1,7 @@
 import { createRateLimiter, generateId, HttpError } from '@eleansphere/be-core';
 import type { EmailService, ProjectPlugin, RateLimitConfig, Sequelize } from '@eleansphere/be-core';
 import {
+  addDays,
   CHECKOUT_PATH,
   DEFAULT_ORDER_STATUS,
   DEFAULT_PAYMENT_STATUS,
@@ -24,6 +25,7 @@ import type { BankAccount } from '../env';
 import { asyncHandler } from '../http/async-handler';
 import { findCurrentVersion } from '../legal/legal-documents';
 import type { ModelRegistry } from '../models-registry';
+import { resolveOrderDeadlines } from '../orders/order-settings';
 import { createQrPaymentDataUrl, createVariableSymbol } from './qr-payment';
 import { resolveOfferedPayment } from '../payments/payment-methods';
 import { resolveOfferedShipping } from '../shipping/shipping-methods';
@@ -209,6 +211,7 @@ export function createCheckoutPlugin({
               transaction
             );
             const orderItems = await reserveStock(registry, items, transaction);
+            const { paymentDueDays } = await resolveOrderDeadlines(registry, transaction);
             const itemsTotal = orderItems.reduce(
               (sum, item) => sum + item.price * item.quantity,
               0
@@ -223,6 +226,10 @@ export function createCheckoutPlugin({
               paymentStatus: DEFAULT_PAYMENT_STATUS as PaymentStatus,
               orderStatus: DEFAULT_ORDER_STATUS,
               termsVersion,
+              paymentDueAt:
+                payment.paymentKind === 'bank_transfer'
+                  ? addDays(placedEvent.at, paymentDueDays)
+                  : null,
             };
             await registry.get(orderEntity.config.name).create(
               {

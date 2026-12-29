@@ -76,9 +76,15 @@ export const orderEntity = defineEntity({
   fields: orderFields,
   query: {
     // Lists of values: the admin's tabs each cover a few statuses (and keep cash orders, paid
-    // only at pickup, out of "awaiting payment"). `createdAt` as a range: the overview reads the
-    // paid orders of its months and counts unpaid orders past their days.
-    filter: { paymentStatus: 'in', orderStatus: 'in', paymentKind: 'in', createdAt: 'range' },
+    // only at pickup, out of "awaiting payment"). The dates as ranges: the overview reads the
+    // paid orders of its months and counts the overdue ones.
+    filter: {
+      paymentStatus: 'in',
+      orderStatus: 'in',
+      paymentKind: 'in',
+      createdAt: 'range',
+      paymentDueAt: 'range',
+    },
     sort: ['createdAt', 'totalAmount'],
     defaultSort: '-createdAt',
     search: ['customerLastName', 'customerEmail', 'variableSymbol'],

@@ -10,6 +10,7 @@ import { reviews } from './2026-11-01-reviews';
 import { seller } from './2026-11-01-seller';
 import { shippingMethods } from './2026-11-01-shipping-methods';
 import { siteTexts } from './2026-11-01-site-texts';
+import { orderSettings } from './2026-12-29-order-settings';
 import { paymentOverdueEmail } from './2026-12-29-payment-overdue-email';
 
 /**
@@ -30,4 +31,5 @@ export const migrations: Migration[] = [
   siteTexts,
   reviews,
   paymentOverdueEmail,
+  orderSettings,
 ];

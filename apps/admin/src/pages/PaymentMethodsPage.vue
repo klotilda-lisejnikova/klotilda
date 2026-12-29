@@ -4,14 +4,16 @@ import { useToast } from '@nuxt/ui/composables';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import { ApiError } from '@eleansphere/entity-core';
 import { PAYMENT_KINDS, paymentMethodFields, toCode } from '@klotilda/domain';
-import type { PaymentKind, PaymentMethod } from '@klotilda/domain';
+import type { OrderDeadlines, PaymentKind, PaymentMethod } from '@klotilda/domain';
 import ConfirmDelete from '@/components/ConfirmDelete.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import UnpaidOrdersForm from '@/components/UnpaidOrdersForm.vue';
 import { services } from '@/app/api';
 import { describeError } from '@/app/errors';
 import { emptyToNull } from '@/app/form-values';
 import { formatCzk } from '@/app/format';
 import { PAYMENT_KIND_LABELS } from '@/app/labels';
+import { ORDER_SETTINGS_QUERY_KEY, useOrderSettings } from '@/app/order-settings';
 import { PAYMENT_METHODS_QUERY_KEY, usePaymentMethods } from '@/app/payment-methods';
 import { moveButtonKey, useDragReorder, useListReorder } from '@/app/reorder';
 import { formSchema, VALIDATE_ON } from '@/app/validation';
@@ -153,6 +155,19 @@ const remove = useMutation({
   },
   onError: (err) => toast.add({ title: describeError(err), color: 'error' }),
 });
+
+// ── How long unpaid orders wait ─────────────────────────────────────
+const { data: orderSettings, isError: settingsFailed } = useOrderSettings();
+
+const saveSettings = useMutation({
+  mutationFn: (changes: Partial<OrderDeadlines>) =>
+    services.orderSettings.update(orderSettings.value!.id, changes),
+  onSuccess: (updated) => {
+    queryClient.setQueryData(ORDER_SETTINGS_QUERY_KEY, updated);
+    toast.add({ title: 'Uloženo', color: 'success' });
+  },
+  onError: (err) => toast.add({ title: describeError(err), color: 'error' }),
+});
 </script>
 
 <template>
@@ -267,6 +282,14 @@ const remove = useMutation({
       </div>
     </li>
   </ul>
+
+  <UnpaidOrdersForm
+    class="mt-6"
+    :settings="orderSettings"
+    :failed="settingsFailed"
+    :saving="saveSettings.isPending.value"
+    @save="saveSettings.mutate"
+  />
 
   <UModal v-model:open="dialogOpen" :title="isNew ? 'Nová platba' : `Upravit ${editing?.name_cs}`">
     <template #body>

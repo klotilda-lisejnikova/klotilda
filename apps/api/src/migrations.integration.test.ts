@@ -9,6 +9,7 @@ import {
 } from '@eleansphere/be-core';
 import type { Sequelize } from '@eleansphere/be-core';
 import { buildAppConfig } from './app-config';
+import { orderSettings } from './migrations/2026-12-29-order-settings';
 import { bearer, startTestApp, TEST_DATABASE_URL, testEnvironment } from './test-support/test-app';
 import type { TestApp } from './test-support/test-app';
 
@@ -164,6 +165,12 @@ describe('Migrations', () => {
       ]);
       // The e-mails' wording became rows, one per e-mail, the later ones included.
       expect(await core.models.EmailTemplate.count()).toBe(10);
+      // How long unpaid orders wait became one row; an order paid long ago got no due date.
+      const deadlines = await core.models.OrderSettings.findAll();
+      expect(
+        deadlines.map((row) => [row.get('paymentDueDays'), row.get('cancelNoticeDays')])
+      ).toEqual([[7, 3]]);
+      expect(order?.get('paymentDueAt')).toBeNull();
       // The seller's details became one row.
       expect(await core.models.Seller.count()).toBe(1);
       // The legal pages became one published version each, the one the checkout stored.
@@ -190,6 +197,52 @@ describe('Migrations', () => {
     );
     const expected = (config.migrations ?? []).map(({ name }) => ({ name }));
     expect(applied).toEqual(expected.sort((left, right) => left.name.localeCompare(right.name)));
+  });
+
+  it('give the unpaid bank transfers with a history the due date the terms promised', async () => {
+    const { Order } = migrated.core.models;
+    const placed = JSON.stringify([{ type: 'placed', at: '2026-12-01T10:00:00.000Z' }]);
+    const orders = [
+      { id: 'ord_unpaid', history: placed },
+      { id: 'ord_paid', history: placed, paymentStatus: 'paid' },
+      { id: 'ord_cash', history: placed, paymentKind: 'cash' },
+      { id: 'ord_old', history: null },
+      { id: 'ord_set', history: placed, paymentDueAt: '2026-12-24T10:00:00.000Z' },
+    ];
+    await Order.bulkCreate(
+      orders.map((order) => ({
+        customerFirstName: 'Jana',
+        customerLastName: 'Nová',
+        customerEmail: 'jana@example.cz',
+        street: 'Dlouhá 1',
+        city: 'Praha',
+        zip: '11000',
+        shippingMethod: 'osobni_odber',
+        shippingName: 'Osobní odběr',
+        shippingKind: 'pickup',
+        paymentMethod: 'prevod',
+        paymentName: 'Bankovní převod',
+        paymentKind: 'bank_transfer',
+        items: '[]',
+        totalAmount: 100,
+        variableSymbol: '1',
+        createdAt: '2026-12-01T10:00:00.000Z',
+        ...order,
+      }))
+    );
+    const { sequelize } = migrated.core;
+    await orderSettings.up({ sequelize } as Parameters<typeof orderSettings.up>[0]);
+    const rows = await Order.findAll({ where: { id: orders.map(({ id }) => id) }, order: ['id'] });
+    expect(
+      rows.map((row) => [row.get('id'), (row.get('paymentDueAt') as Date | null)?.toISOString()])
+    ).toEqual([
+      ['ord_cash', undefined],
+      ['ord_old', undefined],
+      ['ord_paid', undefined],
+      ['ord_set', '2026-12-24T10:00:00.000Z'],
+      ['ord_unpaid', '2026-12-08T10:00:00.000Z'],
+    ]);
+    expect(await migrated.core.models.OrderSettings.count()).toBe(1);
   });
 
   it('are what the test apps run on', async () => {

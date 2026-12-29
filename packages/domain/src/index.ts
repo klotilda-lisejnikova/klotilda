@@ -4,6 +4,7 @@ import { emailTemplateEntity } from './entities/email-template';
 import { galleryItemEntity } from './entities/gallery-item';
 import { legalDocumentVersionEntity } from './entities/legal-document';
 import { orderEntity } from './entities/order';
+import { orderSettingsEntity } from './entities/order-settings';
 import { paymentMethodEntity } from './entities/payment-method';
 import { productEntity } from './entities/product';
 import { reviewEntity } from './entities/review';
@@ -80,11 +81,12 @@ export {
 } from './entities/gallery-item';
 export { galleryItemFields } from './entities/gallery-item/fields';
 export {
+  addDays,
   AWAITING_TRANSFER,
   awaitsTransfer,
-  CANCEL_NOTICE_DAYS,
+  extendDueDate,
   holdsPieces,
-  PAYMENT_DUE_DAYS,
+  isPaymentOverdue,
   unpaidOrderCancelsAt,
   unpaidOrderStep,
   type UnpaidOrder,
@@ -130,6 +132,14 @@ export {
   type PaymentMethod,
 } from './entities/payment-method';
 export { paymentMethodFields } from './entities/payment-method/fields';
+export {
+  DEFAULT_ORDER_DEADLINES,
+  ORDER_SETTINGS_PATH,
+  orderSettingsEntity,
+  type OrderDeadlines,
+  type OrderSettings,
+} from './entities/order-settings';
+export { orderSettingsFields } from './entities/order-settings/fields';
 export { customerFields, orderActionFields, orderFields } from './entities/order/fields';
 export {
   DEFAULT_REVIEW_STATUS,
@@ -176,6 +186,7 @@ export const allEntities = {
   product: productEntity,
   galleryItem: galleryItemEntity,
   order: orderEntity,
+  orderSettings: orderSettingsEntity,
   shippingMethod: shippingMethodEntity,
   paymentMethod: paymentMethodEntity,
   emailTemplate: emailTemplateEntity,

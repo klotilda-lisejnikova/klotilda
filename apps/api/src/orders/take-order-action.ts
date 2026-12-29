@@ -1,6 +1,7 @@
 import type { EmailService, Sequelize } from '@eleansphere/be-core';
 import {
   applyAction,
+  extendDueDate,
   isEmailTemplateKey,
   orderEntity,
   parseOrderHistory,
@@ -25,6 +26,7 @@ import { sendEmail } from '../emails/send-email';
 import type { ModelClass, ModelReader } from '../models-registry';
 import { resolveReviewInvitation } from '../reviews/review-invitation';
 import { resolveSellerLine } from '../seller/seller';
+import { resolveOrderDeadlines } from './order-settings';
 
 /** What taking an order a step further needs, for the admin's request and the hourly check. */
 export interface OrderActionContext {
@@ -94,8 +96,9 @@ async function findActionEmail(
 }
 
 /**
- * Moves an order's statuses, puts a cancelled order's pieces back in stock and writes the step to
- * its history. `row` is locked in `transaction`, and the caller has checked the action fits it.
+ * Moves an order's statuses or its due date, puts a cancelled order's pieces back in stock and
+ * writes the step to its history. `row` is locked in `transaction`, and the caller has checked the
+ * action fits it.
  */
 export async function applyOrderAction(
   registry: ModelReader,
@@ -119,6 +122,12 @@ export async function applyOrderAction(
   await row.update(
     {
       ...applyAction(stored as OrderState, action),
+      ...(action === 'extend-payment' && {
+        paymentDueAt: extendDueDate(
+          stored,
+          (await resolveOrderDeadlines(registry, transaction)).paymentDueDays
+        ),
+      }),
       ...(action === 'ship' && {
         trackingNumber: trackingNumber ?? null,
         trackingUrl: await findTrackingUrl(
