@@ -7,25 +7,23 @@ import {
   unpaidOrderCancelsAt,
   unpaidOrderStep,
 } from '@klotilda/domain';
-import type { Order, OrderEvent } from '@klotilda/domain';
+import type { EmailPhrases, Order, OrderEvent } from '@klotilda/domain';
+import { resolveEmailPhrases } from '../emails/email-phrases';
 import { resolveEmailText } from '../emails/email-templates';
-import { paymentOverdueEmail } from '../emails/order-emails';
+import { fillPhrase, paymentOverdueEmail } from '../emails/order-emails';
 import { sendEmail } from '../emails/send-email';
 import type { ModelReader } from '../models-registry';
 import { resolveSellerLine } from '../seller/seller';
-import { resolveOrderDeadlines } from './order-settings';
+import { resolveArtistEmail, resolveOrderRules } from './order-settings';
 import { announceOrderAction, applyOrderAction } from './take-order-action';
 import type { OrderActionContext, Transaction } from './take-order-action';
 
 export interface UnpaidOrdersContext extends OrderActionContext {
-  /** Where the artist is told an order is about to be cancelled. */
+  /** Where the artist is told unless the admin names an address (`ADMIN_EMAIL`). */
   adminEmail: string | undefined;
   /** Called once when cancelled orders put pieces back in the shop. */
   onRestocked: () => Promise<void>;
 }
-
-/** Tells the customer why, in the cancelling e-mail and the order's history. */
-const CANCEL_MESSAGE = 'Platba k nám do data splatnosti nedorazila.';
 
 /**
  * Tells the artist the order will be cancelled and writes it to the history, which starts the days
@@ -41,14 +39,15 @@ async function notifyArtist(
   const event: OrderEvent = { type: 'payment-overdue', at: now.toISOString(), email: 'skipped' };
   const noticed = { ...order, history: JSON.stringify([...parseOrderHistory(order), event]) };
   const { enabled, text } = await resolveEmailText(registry, 'payment-overdue');
-  if (adminEmail && enabled) {
+  const artistEmail = await resolveArtistEmail(registry, adminEmail);
+  if (artistEmail && enabled) {
     const content = paymentOverdueEmail(
       { ...order, items: parseOrderItems(order) },
       unpaidOrderCancelsAt(noticed, cancelNoticeDays, now) ?? now,
       text
     );
     const footer = { siteUrl, sellerLine: await resolveSellerLine(registry) };
-    event.email = await sendEmail(emailService, adminEmail, content, footer);
+    event.email = await sendEmail(emailService, artistEmail, content, footer);
   }
   if (event.email === 'failed') return;
 
@@ -64,9 +63,13 @@ async function notifyArtist(
   });
 }
 
-/** The cancelling of a locked order row, if it is still due. */
+/**
+ * The cancelling of a locked order row, if it is still due. `phrases` say why, in the customer's
+ * e-mail and the order's history.
+ */
 async function cancelIfStillDue(
   registry: ModelReader,
+  phrases: EmailPhrases,
   orderId: string,
   cancelNoticeDays: number,
   now: Date,
@@ -78,7 +81,9 @@ async function cancelIfStillDue(
   const order = row?.toJSON() as Order | undefined;
   if (!row || !order || unpaidOrderStep(order, cancelNoticeDays, now) !== 'cancel')
     return undefined;
-  const request = { message: CANCEL_MESSAGE, restock: holdsPieces(order) };
+  const placed = { ...order, items: parseOrderItems(order) };
+  const message = fillPhrase(phrases, 'cancel.overdue', placed);
+  const request = { message, restock: holdsPieces(order) };
   const event = await applyOrderAction(registry, row, 'cancel', request, transaction);
   return { row, event };
 }
@@ -93,8 +98,9 @@ async function cancelUnpaid(
   cancelNoticeDays: number,
   now: Date
 ): Promise<boolean> {
+  const phrases = await resolveEmailPhrases(context.registry);
   const cancelled = await context.sequelize.transaction((transaction) =>
-    cancelIfStillDue(context.registry, orderId, cancelNoticeDays, now, transaction)
+    cancelIfStillDue(context.registry, phrases, orderId, cancelNoticeDays, now, transaction)
   );
   if (!cancelled) return false;
   const { row, event } = cancelled;
@@ -115,7 +121,7 @@ export async function releaseUnpaidOrders(
   context: UnpaidOrdersContext,
   now = new Date()
 ): Promise<void> {
-  const { cancelNoticeDays } = await resolveOrderDeadlines(context.registry);
+  const { cancelNoticeDays } = await resolveOrderRules(context.registry);
   const rows = await context.registry
     .get(orderEntity.config.name)
     .findAll({ where: { ...AWAITING_TRANSFER }, order: [['createdAt', 'ASC']] });

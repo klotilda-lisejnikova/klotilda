@@ -171,6 +171,11 @@ describe('Migrations', () => {
         deadlines.map((row) => [row.get('paymentDueDays'), row.get('cancelNoticeDays')])
       ).toEqual([[7, 3]]);
       expect(order?.get('paymentDueAt')).toBeNull();
+      // The shop waits for the admin to open it, and the account is still the variables' one.
+      const shop = await request(core.app).get('/api/shop-state');
+      expect(shop.body.data.map((state: { mode: string }) => state.mode)).toEqual(['hidden']);
+      expect(await core.models.BankAccount.count()).toBe(0);
+      expect(await core.models.EmailPhrase.count()).toBe(11);
       // The seller's details became one row.
       expect(await core.models.Seller.count()).toBe(1);
       // The legal pages became one published version each, the one the checkout stored.

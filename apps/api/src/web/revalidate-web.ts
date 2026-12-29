@@ -8,6 +8,7 @@ import {
   PRODUCTS_PATH,
   REVIEWS_PATH,
   SELLER_PATH,
+  SHOP_STATE_PATH,
   SITE_TEXTS_PATH,
 } from '@klotilda/domain';
 
@@ -31,7 +32,8 @@ function isReviewDecision(method: string, path: string): boolean {
 
 /**
  * Requests that change what the website shows: the catalogue and the gallery, their photos, the
- * seller's details, the site's texts, a published legal text, a placed order (stock goes down),
+ * seller's details, the shop opening or closing, the site's texts, a published legal text, a placed
+ * order (stock goes down),
  * order actions (a cancelled order's stock comes back) and the admin's decisions on a review
  * (`PATCH` / `DELETE /api/reviews/:id`). A legal draft's saves don't: the website never shows one;
  * nor does a review just written, which waits unseen, or the review routes under `/all/`.
@@ -46,6 +48,7 @@ function changesTheWebsite(method: string, path: string): boolean {
       FILES_PATH,
       CHECKOUT_PATH,
       SELLER_PATH,
+      SHOP_STATE_PATH,
       SITE_TEXTS_PATH,
     ].some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) ||
     (path.startsWith(`${ORDERS_PATH}/`) && path.includes('/actions/')) ||

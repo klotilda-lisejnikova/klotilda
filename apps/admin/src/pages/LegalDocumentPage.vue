@@ -4,15 +4,17 @@ import { useToast } from '@nuxt/ui/composables';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { ApiError } from '@eleansphere/entity-core';
 import {
+  DEFAULT_ORDER_RULES,
   fillLegalText,
   formatCzechDate,
   LEGAL_PLACEHOLDERS,
   DEFAULT_LEGAL_SELLER,
   legalDocumentVersionFields,
+  legalDraftProblems,
   legalSellerSnapshot,
   legalTextFor,
-  legalTextProblems,
   legalVersionDate,
+  namesPaymentDueDays,
 } from '@klotilda/domain';
 import type {
   LegalDocumentKey,
@@ -26,12 +28,14 @@ import PageHeader from '@/components/PageHeader.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import { services } from '@/app/api';
 import { describeError } from '@/app/errors';
+import { plural } from '@/app/format';
 import { LEGAL_DOCUMENT_LABELS, LEGAL_PLACEHOLDER_LABELS } from '@/app/labels';
 import {
   LEGAL_VERSIONS_QUERY_KEY,
   nextEffectiveFrom,
   useLegalVersions,
 } from '@/app/legal-documents';
+import { ORDER_SETTINGS_QUERY_KEY, useOrderSettings } from '@/app/order-settings';
 import { useSeller } from '@/app/seller';
 import { useUnsavedChanges } from '@/app/unsaved-changes';
 import { formSchema, VALIDATE_ON } from '@/app/validation';
@@ -56,6 +60,7 @@ const toast = useToast();
 const queryClient = useQueryClient();
 const { byDocument, isPending, isError } = useLegalVersions();
 const { data: seller } = useSeller();
+const { data: orderSettings } = useOrderSettings();
 const labels = computed(() => LEGAL_DOCUMENT_LABELS[props.document]);
 const rows = computed(() => byDocument.value[props.document]);
 const draft = computed(() => rows.value.draft);
@@ -93,16 +98,7 @@ const language = ref('cs');
 const token = (name: string) => `{{${name}}}`;
 
 /** What publishing would refuse, for each text the draft has. */
-const problems = computed(() => {
-  const czech = legalTextProblems(props.document, form.body_cs);
-  const english =
-    form.body_en.trim() === ''
-      ? []
-      : legalTextProblems(props.document, form.body_en).map(
-          (problem) => `Anglický text: ${problem}`
-        );
-  return [...czech, ...english];
-});
+const problems = computed(() => legalDraftProblems(props.document, form));
 
 // ── What the preview shows: the draft, or a published version picked from the list ────
 /** The published version picked; none shows the draft (without one, the version in force). */
@@ -133,18 +129,24 @@ const shownTexts = computed(() =>
       : undefined
 );
 
+/** The days to pay publishing now would keep, or the API's default. */
+const paymentDueDays = computed(() => (orderSettings.value ?? DEFAULT_ORDER_RULES).paymentDueDays);
+const namesDueDays = computed(() => namesPaymentDueDays(`${form.body_cs}${form.body_en}`));
+
 /** The draft's placeholders filled as publishing would: today's seller, or the API's defaults. */
 function fillDraft(text: string): string {
-  const snapshot = seller.value ? legalSellerSnapshot(seller.value) : DEFAULT_LEGAL_SELLER;
-  return fillLegalText(text, snapshot, draftEffectiveFrom.value);
+  return fillLegalText(text, {
+    seller: seller.value ? legalSellerSnapshot(seller.value) : DEFAULT_LEGAL_SELLER,
+    effectiveFrom: draftEffectiveFrom.value,
+    paymentDueDays: paymentDueDays.value,
+  });
 }
 
 const previewSource = computed(() => {
   const texts = shownTexts.value;
   if (!texts) return undefined;
   if (shownVersion.value === undefined) return fillDraft(texts.text);
-  const published = shownPublished.value!;
-  return fillLegalText(texts.text, published.seller, published.effectiveFrom);
+  return fillLegalText(texts.text, shownPublished.value!);
 });
 
 const czechOnly = computed(() => shownTexts.value?.czechOnly === true);
@@ -224,6 +226,8 @@ async function saveAndPublish(): Promise<PublishedLegalVersion> {
 
 function openPublish() {
   now.value = new Date();
+  // The days to pay may have been changed in another window.
+  void queryClient.invalidateQueries({ queryKey: ORDER_SETTINGS_QUERY_KEY });
   publishOpen.value = true;
 }
 
@@ -479,6 +483,11 @@ function submit() {
       <p class="text-sm">
         Nová verze bude platit od <strong>{{ formatCzechDate(draftEffectiveFrom) }}</strong>. Údaje
         prodávajícího se v ní uloží tak, jak jsou teď.
+        <template v-if="namesDueDays">
+          Splatnost převodu v ní zůstane
+          <strong>{{ plural(paymentDueDays, 'den', 'dny', 'dní') }}</strong>, i když ji potom v
+          Platbách změníte.
+        </template>
       </p>
       <UAlert
         v-if="!seller?.complete"

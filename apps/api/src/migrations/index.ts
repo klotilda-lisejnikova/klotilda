@@ -10,8 +10,14 @@ import { reviews } from './2026-11-01-reviews';
 import { seller } from './2026-11-01-seller';
 import { shippingMethods } from './2026-11-01-shipping-methods';
 import { siteTexts } from './2026-11-01-site-texts';
+import { bankAccount } from './2026-12-29-bank-account';
+import { emailPhrases } from './2026-12-29-email-phrases';
+import { legalDueDays } from './2026-12-29-legal-due-days';
+import { moreSiteTexts } from './2026-12-29-more-site-texts';
+import { noticesAndReviewLinks } from './2026-12-29-notices-and-review-links';
 import { orderSettings } from './2026-12-29-order-settings';
 import { paymentOverdueEmail } from './2026-12-29-payment-overdue-email';
+import { shopState } from './2026-12-29-shop-state';
 
 /**
  * Every change to the database schema, in the order it was made; the API applies the pending ones
@@ -32,4 +38,10 @@ export const migrations: Migration[] = [
   reviews,
   paymentOverdueEmail,
   orderSettings,
+  noticesAndReviewLinks,
+  shopState,
+  bankAccount,
+  emailPhrases,
+  moreSiteTexts,
+  legalDueDays,
 ];

@@ -11,6 +11,7 @@ import {
   adminUserEntity,
   allEntities,
   categoryEntity,
+  emailPhraseEntity,
   emailTemplateEntity,
   ENTITIES_WITHOUT_CRUD_ROUTES,
   FILE_REF_TYPES,
@@ -23,8 +24,13 @@ import {
   reviewEntity,
   sellerEntity,
   shippingMethodEntity,
+  shopStateEntity,
   siteTextEntity,
 } from '@klotilda/domain';
+import {
+  BANK_ACCOUNT_RATE_LIMIT,
+  createBankAccountPlugin,
+} from './bank-account/bank-account-plugin';
 import { normalizeSlug, withCategory } from './catalogue/categories';
 import { createReorderPlugin } from './catalogue/reorder-plugin';
 import { CHECKOUT_RATE_LIMIT, createCheckoutPlugin } from './checkout/checkout-plugin';
@@ -63,8 +69,8 @@ export interface AppConfigOverrides {
 const activeUnlessSignedIn: AccessDecider = (req) => (req.user ? true : { active: true });
 
 /**
- * The e-mail templates, the order settings, the seller and the site texts are fixed rows: the admin edits them, never
- * adds or removes one.
+ * The e-mail templates and their sentences, the order settings, the seller, the shop's state and
+ * the site texts are fixed rows: the admin edits them, never adds or removes one.
  */
 const signedInEditingOnly: AccessDecider = (req) =>
   req.user !== undefined && req.method !== CREATE_METHOD && req.method !== DELETE_METHOD;
@@ -147,10 +153,16 @@ export function buildAppConfig(
       [emailTemplateEntity.config.name]: {
         access: { write: signedInEditingOnly },
       },
+      [emailPhraseEntity.config.name]: {
+        access: { write: signedInEditingOnly },
+      },
       [orderSettingsEntity.config.name]: {
         access: { write: signedInEditingOnly },
       },
       [sellerEntity.config.name]: {
+        access: { write: signedInEditingOnly },
+      },
+      [shopStateEntity.config.name]: {
         access: { write: signedInEditingOnly },
       },
       [siteTextEntity.config.name]: {
@@ -182,6 +194,14 @@ export function buildAppConfig(
         siteUrl: environment.siteUrl,
         adminEmail: environment.adminEmail,
         rateLimit: rateLimitsOff ? 'off' : (overrides.rateLimit ?? REVIEW_RATE_LIMIT),
+      }),
+      createBankAccountPlugin({
+        registry: models,
+        jwtSecret: environment.jwtSecret,
+        bankAccount: environment.bankAccount,
+        adminEmail: environment.adminEmail,
+        siteUrl: environment.siteUrl,
+        rateLimit: rateLimitsOff ? 'off' : (overrides.rateLimit ?? BANK_ACCOUNT_RATE_LIMIT),
       }),
       createEmailPreviewPlugin({
         registry: models,

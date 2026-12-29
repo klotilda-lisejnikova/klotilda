@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { REVIEW_LINK_LIFETIME_DAYS, REVIEW_WRITE_PATH } from '@klotilda/domain';
+import { REVIEW_WRITE_PATH } from '@klotilda/domain';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const SECOND_MS = 1000;
@@ -13,6 +13,12 @@ const KEY_LABEL = 'klotilda/review-link/v1';
 /** What an order id may hold: anything but the separator, so the token splits back unambiguously. */
 const ORDER_ID = /^[A-Za-z0-9_-]+$/;
 const EXPIRY = /^\d+$/;
+
+/** What signs the links and where they lead. */
+export interface ReviewLinkSettings {
+  jwtSecret: string;
+  siteUrl: string;
+}
 
 /** Who a valid link lets write a review, and until when. */
 export interface ReviewLink {
@@ -34,19 +40,19 @@ function signature(key: Buffer, payload: string): string {
   return crypto.createHmac('sha256', key).update(payload).digest('base64url');
 }
 
-/** When a link made `now` ends, to the second (the token carries Unix seconds). */
-export function reviewLinkExpiry(now: Date): Date {
-  const expires = now.getTime() + REVIEW_LINK_LIFETIME_DAYS * DAY_MS;
+/** When a link made `now` for so many days ends, to the second (the token carries Unix seconds). */
+export function reviewLinkExpiry(days: number, now: Date): Date {
+  const expires = now.getTime() + days * DAY_MS;
   return new Date(Math.floor(expires / SECOND_MS) * SECOND_MS);
 }
 
 /**
- * `ord….1798761600.<signature>`: the order, when the link ends (Unix seconds), signed. Throws for
+ * `ord….1798761600.<signature>`: the order, when the link ends (in Unix seconds), signed. Throws for
  * an id the token couldn't carry, so no e-mail ever offers a link the API would refuse.
  */
-export function createReviewToken(jwtSecret: string, orderId: string, now: Date): string {
+export function createReviewToken(jwtSecret: string, orderId: string, expiresAt: Date): string {
   if (!ORDER_ID.test(orderId)) throw new Error(`Order id "${orderId}" can't go into a review link`);
-  const expires = reviewLinkExpiry(now).getTime() / SECOND_MS;
+  const expires = Math.floor(expiresAt.getTime() / SECOND_MS);
   const payload = `${orderId}${SEPARATOR}${expires}`;
   return `${payload}${SEPARATOR}${signature(signingKey(jwtSecret), payload)}`;
 }
@@ -77,15 +83,16 @@ export function reviewPageUrl(siteUrl: string, token: string): string {
   return `${siteUrl.replace(/\/$/, '')}${REVIEW_WRITE_PATH}?token=${encodeURIComponent(token)}`;
 }
 
-/** The link for the customer of `orderId`, made `now`. */
+/** The link for the customer of `orderId`, made `now` and good for `days`. */
 export function createReviewLink(
-  siteUrl: string,
-  jwtSecret: string,
+  { siteUrl, jwtSecret }: ReviewLinkSettings,
   orderId: string,
+  days: number,
   now: Date
 ): ReviewLinkUrl {
+  const expiresAt = reviewLinkExpiry(days, now);
   return {
-    url: reviewPageUrl(siteUrl, createReviewToken(jwtSecret, orderId, now)),
-    expiresAt: reviewLinkExpiry(now),
+    url: reviewPageUrl(siteUrl, createReviewToken(jwtSecret, orderId, expiresAt)),
+    expiresAt,
   };
 }

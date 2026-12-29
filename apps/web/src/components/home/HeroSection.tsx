@@ -5,7 +5,7 @@ import { getHeroTranslations } from "@/i18n/home";
 // The scroll effects (image drift, content shrinking and fading, the darkening scrim) are CSS
 // scroll-driven animations — see `.hero` in globals.css. The hero pins while "O mně" scrolls up
 // over it, then hands off to the normal flow.
-export default function HeroSection() {
+export default function HeroSection({ photo }: { photo: string }) {
   const t = useTranslations("home");
   const hero = getHeroTranslations(t);
 
@@ -14,7 +14,7 @@ export default function HeroSection() {
       <div className="sticky top-16 z-0 flex h-[calc(100svh-4rem)] flex-col items-center justify-center overflow-hidden px-4 text-center">
         <div aria-hidden="true" className="hero-image absolute inset-[-12%]">
           <Image
-            src="/images/bg_hero.jpg"
+            src={photo}
             alt=""
             fill
             className="object-cover"

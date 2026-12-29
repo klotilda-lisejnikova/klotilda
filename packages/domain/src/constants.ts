@@ -35,8 +35,12 @@ export const DEFAULT_ORDER_STATUS = 'new' satisfies OrderStatus;
 export const GALLERY_ROWS = [1, 2] as const;
 export type GalleryRow = (typeof GALLERY_ROWS)[number];
 
-/** Uploaded photos belong to a product or a gallery picture, in the `image` role. */
-export const FILE_REF_TYPES = { product: 'Product', galleryItem: 'GalleryItem' } as const;
+/** Uploaded photos belong to a product, a gallery picture or the home page, in the `image` role. */
+export const FILE_REF_TYPES = {
+  product: 'Product',
+  galleryItem: 'GalleryItem',
+  siteImage: 'SiteImage',
+} as const;
 export const IMAGE_ROLE = 'image';
 
 /** Originals are one of a kind: a new product has one piece in stock. */

@@ -5,7 +5,7 @@ import { useRouter } from 'vue-router';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import {
   availableActions,
-  DEFAULT_ORDER_DEADLINES,
+  DEFAULT_ORDER_RULES,
   holdsPieces,
   parseOrderHistory,
   parseOrderItems,
@@ -65,7 +65,7 @@ const { data: orderSettings } = useOrderSettings();
 /** When the order cancels itself if the transfer doesn't arrive; the API has the same defaults. */
 const cancelsAt = computed(() => {
   if (!order.value || orderSettings.value === undefined) return undefined;
-  const { cancelNoticeDays } = orderSettings.value ?? DEFAULT_ORDER_DEADLINES;
+  const { cancelNoticeDays } = orderSettings.value ?? DEFAULT_ORDER_RULES;
   return unpaidOrderCancelsAt(order.value, cancelNoticeDays);
 });
 const trackingUrl = computed(() => order.value?.trackingUrl ?? undefined);

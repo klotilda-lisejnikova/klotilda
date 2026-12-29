@@ -3,59 +3,86 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue';
 import { useToast } from '@nuxt/ui/composables';
 import { useMutation, useQueryClient } from '@tanstack/vue-query';
 import {
+  DEFAULT_EMAIL_PHRASES,
   EMAIL_TEMPLATES,
+  emailPhraseFields,
+  emailPhraseKeysOf,
   emailTemplateFields,
   hasBrokenPlaceholder,
   unknownPlaceholders,
 } from '@klotilda/domain';
-import type { EmailPreview, EmailTemplate, EmailTemplateKey, EmailText } from '@klotilda/domain';
+import type {
+  EmailPhraseKey,
+  EmailPhrases,
+  EmailPreview,
+  EmailTemplate,
+  EmailTemplateKey,
+  EmailText,
+} from '@klotilda/domain';
 import PageHeader from '@/components/PageHeader.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import { services } from '@/app/api';
+import { EMAIL_PHRASES_QUERY_KEY, useEmailPhrases } from '@/app/email-phrases';
 import { EMAIL_TEMPLATES_QUERY_KEY, useEmailTemplates } from '@/app/email-templates';
 import { describeError } from '@/app/errors';
 import { pick } from '@/app/form-values';
-import { EMAIL_PLACEHOLDER_LABELS, EMAIL_TEMPLATE_LABELS } from '@/app/labels';
+import { EMAIL_PHRASE_LABELS, EMAIL_PLACEHOLDER_LABELS, EMAIL_TEMPLATE_LABELS } from '@/app/labels';
 import { useUnsavedChanges } from '@/app/unsaved-changes';
-import { formSchema, VALIDATE_ON } from '@/app/validation';
+import { describeIssue, formSchema, VALIDATE_ON } from '@/app/validation';
 
 const props = defineProps<{ templateKey: EmailTemplateKey }>();
 
-interface TemplateForm extends EmailText {
+interface TemplateValues extends EmailText {
   enabled: boolean;
 }
+/** The e-mail's own texts and, under their keys, the sentences the e-shop adds to it. */
+type TemplateForm = TemplateValues & Partial<EmailPhrases>;
 
 /** How long the preview waits for typing to pause before it asks the API. */
 const PREVIEW_DELAY_MS = 400;
 const TEXT_FIELDS = ['subject', 'heading', 'body'] as const;
+const TEMPLATE_FIELDS = [...TEXT_FIELDS, 'enabled'] as const;
+const PHRASE_MAX_LENGTH = emailPhraseFields.text.maxLength;
 
 const toast = useToast();
 const queryClient = useQueryClient();
 const { byKey, isError, isPending } = useEmailTemplates();
+const { byKey: phraseRows, isError: phrasesFailed, isPending: phrasesPending } = useEmailPhrases();
 const template = computed<EmailTemplate | undefined>(() => byKey.value.get(props.templateKey));
 const definition = computed(() => EMAIL_TEMPLATES[props.templateKey]);
 const labels = computed(() => EMAIL_TEMPLATE_LABELS[props.templateKey]);
 
-const form = reactive<TemplateForm>({ subject: '', heading: '', body: '', enabled: true });
+const phraseKeys = emailPhraseKeysOf(props.templateKey);
+/** The sentences the database has a row for; one without it goes out with its default text. */
+const editablePhrases = computed(() => phraseKeys.filter((key) => phraseRows.value.has(key)));
+
+const form = reactive<TemplateForm>({
+  subject: '',
+  heading: '',
+  body: '',
+  enabled: true,
+  ...Object.fromEntries(phraseKeys.map((key) => [key, ''])),
+});
 const changes = useUnsavedChanges(form);
 
 /** The key is fixed per row, so the form checks only what the admin may change. */
 const { key: _key, ...checkedFields } = emailTemplateFields;
 const schema = formSchema(checkedFields, 'patch');
 
-/** A template as the form edits it. */
+/** A template and its sentences as the form edits them. */
 function toForm(loaded: EmailTemplate): TemplateForm {
   return {
     subject: loaded.subject,
     heading: loaded.heading,
     body: loaded.body ?? '',
     enabled: loaded.enabled ?? true,
+    ...Object.fromEntries(phraseKeys.map((key) => [key, phraseRows.value.get(key)?.text ?? ''])),
   };
 }
 
 watch(
-  template,
-  (loaded) => {
+  [template, phraseRows],
+  ([loaded]) => {
     if (loaded) changes.load(toForm(loaded));
   },
   { immediate: true }
@@ -78,32 +105,74 @@ const placeholderErrors = computed(
       TEXT_FIELDS.map((field) => [field, placeholderError(form[field])])
     ) as Record<(typeof TEXT_FIELDS)[number], string | undefined>
 );
-const hasPlaceholderErrors = computed(() => Object.values(placeholderErrors.value).some(Boolean));
+/** What the API would refuse in a sentence, or the customer would see as written. */
+const phraseError = (text = '') =>
+  text.trim()
+    ? placeholderError(text)
+    : describeIssue({ path: 'text', code: 'required', params: {} });
+const phraseErrors = computed(
+  () => new Map(editablePhrases.value.map((key) => [key, phraseError(form[key])]))
+);
+const hasTextErrors = computed(() =>
+  [...Object.values(placeholderErrors.value), ...phraseErrors.value.values()].some(Boolean)
+);
 
 function restoreDefaults() {
   const { subject, heading, body } = definition.value;
-  Object.assign(form, { subject, heading, body });
+  Object.assign(
+    form,
+    { subject, heading, body },
+    pick(DEFAULT_EMAIL_PHRASES, editablePhrases.value)
+  );
 }
 
-const isDefault = computed(() =>
-  TEXT_FIELDS.every((field) => form[field] === definition.value[field])
+const isDefault = computed(
+  () =>
+    TEXT_FIELDS.every((field) => form[field] === definition.value[field]) &&
+    editablePhrases.value.every((key) => form[key] === DEFAULT_EMAIL_PHRASES[key])
 );
+
+/** A saved row takes its place in the list the page reads, so the form never sees the old one. */
+function keepSaved<Row extends { id: string }>(queryKey: string[], saved: Row) {
+  queryClient.setQueryData<Row[]>(queryKey, (rows) =>
+    rows?.map((row) => (row.id === saved.id ? saved : row))
+  );
+}
+
+async function saveTemplate(values: Partial<TemplateValues>) {
+  const saved = await services.emailTemplates.update(template.value!.id, values);
+  keepSaved(EMAIL_TEMPLATES_QUERY_KEY, saved);
+}
+
+async function savePhrase(key: EmailPhraseKey, text: string | undefined) {
+  const saved = await services.emailPhrases.update(phraseRows.value.get(key)!.id, { text });
+  keepSaved(EMAIL_PHRASES_QUERY_KEY, saved);
+}
+
+/** Saves the e-mail's row and those of its sentences that changed. */
+async function saveChanged(sent: TemplateForm) {
+  const changed = changes.changed.value;
+  const templateFields = TEMPLATE_FIELDS.filter((name) => changed.includes(name));
+  const phrases = editablePhrases.value.filter((key) => changed.includes(key));
+  await Promise.all([
+    ...(templateFields.length ? [saveTemplate(pick(sent, templateFields))] : []),
+    ...phrases.map((key) => savePhrase(key, sent[key])),
+  ]);
+}
 
 /** Saves what changed, as it was when sent. */
 const save = useMutation({
-  mutationFn: (sent: TemplateForm) =>
-    services.emailTemplates.update(template.value!.id, pick(sent, changes.changed.value)),
+  mutationFn: saveChanged,
   onSuccess: (_saved, sent) => {
     changes.markSaved(sent);
-    void queryClient.invalidateQueries({ queryKey: EMAIL_TEMPLATES_QUERY_KEY });
     toast.add({ title: 'Uloženo', color: 'success' });
   },
   onError: (err) => toast.add({ title: describeError(err), color: 'error' }),
 });
 
 function submit() {
-  if (hasPlaceholderErrors.value) {
-    toast.add({ title: 'Opravte neznámé značky, jinak by je zákazník viděl.', color: 'error' });
+  if (hasTextErrors.value) {
+    toast.add({ title: 'Opravte prosím označené texty.', color: 'error' });
     return;
   }
   save.mutate({ ...form });
@@ -113,6 +182,8 @@ function submit() {
 const preview = ref<EmailPreview>();
 /** Why the last preview failed, if it did. */
 const previewError = ref<string>();
+/** The sentence being edited: the preview shows an order whose e-mail holds it. */
+const shownPhrase = ref<EmailPhraseKey>();
 let previewTimer: ReturnType<typeof setTimeout> | undefined;
 /** Only the answer to the latest request is shown; an older one arriving late is dropped. */
 let previewRequest = 0;
@@ -126,6 +197,8 @@ async function loadPreview() {
       subject,
       heading,
       body,
+      phrases: pick(form, editablePhrases.value),
+      shownPhrase: shownPhrase.value,
     });
     if (request !== previewRequest) return;
     preview.value = answer;
@@ -136,7 +209,13 @@ async function loadPreview() {
 }
 
 watch(
-  () => [form.subject, form.heading, form.body, props.templateKey],
+  () => [
+    form.subject,
+    form.heading,
+    form.body,
+    ...phraseKeys.map((key) => form[key]),
+    shownPhrase.value,
+  ],
   () => {
     clearTimeout(previewTimer);
     previewTimer = setTimeout(() => void loadPreview(), PREVIEW_DELAY_MS);
@@ -185,7 +264,7 @@ onBeforeUnmount(() => frameObserver.disconnect());
     color="warning"
     variant="soft"
   />
-  <div v-else-if="!template" class="grid gap-4 lg:grid-cols-2" aria-busy="true">
+  <div v-else-if="!template || phrasesPending" class="grid gap-4 lg:grid-cols-2" aria-busy="true">
     <USkeleton class="h-96" />
     <USkeleton class="h-96" />
   </div>
@@ -239,10 +318,43 @@ onBeforeUnmount(() => frameObserver.disconnect());
         />
       </UCard>
 
+      <UAlert
+        v-if="phrasesFailed"
+        title="Věty podle objednávky se nepodařilo načíst."
+        color="error"
+        variant="soft"
+      />
+      <UCard v-else-if="editablePhrases.length">
+        <template #header><h2 class="font-semibold">Věty podle objednávky</h2></template>
+        <p class="mb-4 text-sm text-muted">
+          E-shop je přidá za text jen tehdy, když se objednávky týkají. Náhled ukáže tu, kterou
+          právě upravujete.
+        </p>
+        <div class="space-y-4">
+          <UFormField
+            v-for="key in editablePhrases"
+            :key="key"
+            :label="EMAIL_PHRASE_LABELS[key]"
+            required
+            :error="phraseErrors.get(key)"
+          >
+            <UTextarea
+              v-model="form[key]"
+              :rows="2"
+              autoresize
+              :maxlength="PHRASE_MAX_LENGTH"
+              class="w-full"
+              @focus="shownPhrase = key"
+            />
+          </UFormField>
+        </div>
+      </UCard>
+
       <UCard>
         <template #header><h2 class="font-semibold">Značky</h2></template>
         <p class="mb-3 text-sm text-muted">
-          Do předmětu, nadpisu i textu můžete vložit značku, e-shop ji nahradí údajem z objednávky.
+          Do předmětu, nadpisu, textu i vět můžete vložit značku, e-shop ji nahradí údajem z
+          objednávky.
         </p>
         <dl class="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
           <template v-for="name in definition.placeholders" :key="name">

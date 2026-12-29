@@ -1,6 +1,8 @@
-import type { CoreInstance, ProjectPlugin } from '@eleansphere/be-core';
+import type { CoreInstance, ProjectPlugin, Sequelize } from '@eleansphere/be-core';
 
 export type ModelClass = CoreInstance['models'][string];
+
+type Transaction = Awaited<ReturnType<Sequelize['transaction']>>;
 
 /** Finds the models by name. */
 export interface ModelReader {
@@ -23,6 +25,25 @@ export function createModelReader(models: CoreInstance['models']): ModelReader {
     },
   };
 }
+
+/**
+ * The row of a table that holds just one (the first, should there be more). `share` keeps it from
+ * changing until the transaction ends.
+ */
+export const findOnlyRow = (
+  registry: ModelReader,
+  name: string,
+  transaction?: Transaction,
+  { share = false } = {}
+) =>
+  registry.get(name).findOne({
+    order: [
+      ['createdAt', 'ASC'],
+      ['id', 'ASC'],
+    ],
+    transaction,
+    ...(share && transaction ? { lock: transaction.LOCK.SHARE } : {}),
+  });
 
 /**
  * The models `createCore` builds, for configuration callbacks that run per request — CRUD `enrich`

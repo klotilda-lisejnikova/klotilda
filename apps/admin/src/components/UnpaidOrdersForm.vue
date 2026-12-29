@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue';
-import { orderSettingsFields } from '@klotilda/domain';
+import { computed, reactive, watch } from 'vue';
+import { DEFAULT_ORDER_RULES, orderSettingsFields } from '@klotilda/domain';
 import type { OrderDeadlines, OrderSettings } from '@klotilda/domain';
+import { plural } from '@/app/format';
 import { pick } from '@/app/form-values';
 import { useUnsavedChanges } from '@/app/unsaved-changes';
 import { formSchema, VALIDATE_ON } from '@/app/validation';
@@ -12,6 +13,8 @@ const props = defineProps<{
   settings: OrderSettings | null | undefined;
   failed: boolean;
   saving: boolean;
+  /** The days the terms in force took from this setting; `null` when their text has its own number. */
+  termsDueDays: number | null;
 }>();
 const emit = defineEmits<{ save: [changes: Partial<OrderDeadlines>] }>();
 
@@ -20,16 +23,34 @@ type DeadlinesForm = { [Name in keyof OrderDeadlines]: number | undefined };
 
 const form = reactive<DeadlinesForm>({ paymentDueDays: undefined, cancelNoticeDays: undefined });
 const changes = useUnsavedChanges(form);
-const schema = formSchema(orderSettingsFields, 'create');
+const { paymentDueDays, cancelNoticeDays } = orderSettingsFields;
+const schema = formSchema({ paymentDueDays, cancelNoticeDays }, 'create');
 
 watch(
   () => props.settings,
   (loaded) => {
     if (!loaded) return;
-    const { paymentDueDays, cancelNoticeDays } = loaded;
-    changes.load({ paymentDueDays, cancelNoticeDays });
+    changes.load({
+      paymentDueDays: loaded.paymentDueDays,
+      cancelNoticeDays: loaded.cancelNoticeDays,
+    });
   },
   { immediate: true }
+);
+
+/**
+ * The terms name other days than the form. Terms whose text has its own number say it nowhere else:
+ * the shop's first terms promise the default, so anything but that one asks for a look.
+ */
+const termsDiffer = computed(
+  () =>
+    form.paymentDueDays !== undefined &&
+    form.paymentDueDays !== (props.termsDueDays ?? DEFAULT_ORDER_RULES.paymentDueDays)
+);
+const termsAdvice = computed(() =>
+  props.termsDueDays === null
+    ? 'V podmínkách, které teď platí, je splatnost napsaná přímo v textu. Zkontrolujte, že je tam stejné číslo. Když místo něj dáte značku {{paymentDueDays}}, další verze si ho vezme odsud.'
+    : `Podmínky, které teď platí, uvádějí ${plural(props.termsDueDays, 'den', 'dny', 'dní')} a tolik na zaplacení zákazníci mají. Zveřejněte novou verzi, číslo si vezme odsud.`
 );
 
 /** The form is valid by now, so neither number is missing. */
@@ -83,9 +104,9 @@ const submit = () => emit('save', pick(form, changes.changed.value) as Partial<O
       </div>
       <!-- Below the button: appearing, it must not move it from under the pointer. -->
       <UAlert
-        v-if="changes.changed.value.includes('paymentDueDays')"
-        title="Upravte i obchodní podmínky"
-        description="Splatnost je napsaná i v nich, v části o platbě. Lhůty se musí shodovat."
+        v-if="termsDiffer"
+        title="Splatnost musí souhlasit s obchodními podmínkami"
+        :description="termsAdvice"
         color="warning"
         variant="soft"
         class="mt-4"

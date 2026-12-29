@@ -19,6 +19,7 @@ import type {
   OrderState,
 } from '@klotilda/domain';
 import type { EmailContent } from '../emails/email-layout';
+import { resolveEmailPhrases } from '../emails/email-phrases';
 import { resolveEmailText } from '../emails/email-templates';
 import { orderActionEmail } from '../emails/order-emails';
 import type { ActionDetails, PlacedOrder } from '../emails/order-emails';
@@ -26,7 +27,7 @@ import { sendEmail } from '../emails/send-email';
 import type { ModelClass, ModelReader } from '../models-registry';
 import { resolveReviewInvitation } from '../reviews/review-invitation';
 import { resolveSellerLine } from '../seller/seller';
-import { resolveOrderDeadlines } from './order-settings';
+import { resolveOrderRules } from './order-settings';
 
 /** What taking an order a step further needs, for the admin's request and the hourly check. */
 export interface OrderActionContext {
@@ -91,7 +92,8 @@ async function findActionEmail(
     ...(action === 'mark-delivered' &&
       (await resolveReviewInvitation(registry, { jwtSecret, siteUrl }, saved.id))),
   };
-  const content = orderActionEmail(action, placed, details, text);
+  const phrases = await resolveEmailPhrases(registry);
+  const content = orderActionEmail(action, placed, details, text, phrases);
   return { enabled, to: saved.customerEmail, content };
 }
 
@@ -125,7 +127,7 @@ export async function applyOrderAction(
       ...(action === 'extend-payment' && {
         paymentDueAt: extendDueDate(
           stored,
-          (await resolveOrderDeadlines(registry, transaction)).paymentDueDays
+          (await resolveOrderRules(registry, transaction)).paymentDueDays
         ),
       }),
       ...(action === 'ship' && {

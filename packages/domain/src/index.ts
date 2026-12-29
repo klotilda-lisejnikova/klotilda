@@ -1,5 +1,7 @@
 import { adminUserEntity } from './entities/admin-user';
+import { bankAccountEntity } from './entities/bank-account';
 import { categoryEntity } from './entities/category';
+import { emailPhraseEntity } from './entities/email-phrase';
 import { emailTemplateEntity } from './entities/email-template';
 import { galleryItemEntity } from './entities/gallery-item';
 import { legalDocumentVersionEntity } from './entities/legal-document';
@@ -10,6 +12,7 @@ import { productEntity } from './entities/product';
 import { reviewEntity } from './entities/review';
 import { sellerEntity } from './entities/seller';
 import { shippingMethodEntity } from './entities/shipping-method';
+import { shopStateEntity } from './entities/shop-state';
 import { siteTextEntity } from './entities/site-text';
 
 export * from './codes';
@@ -19,8 +22,11 @@ export * from './ordering';
 export * from './placeholders';
 export { asReadOnly, type ReadOnlyFields } from './read-only';
 export * from './seller';
+export * from './site-images';
 export { adminUserEntity, type AdminUser } from './entities/admin-user';
 export { adminUserFields } from './entities/admin-user/fields';
+export * from './entities/bank-account';
+export { bankAccountChangeFields } from './entities/bank-account/fields';
 export {
   CATEGORIES_ORDER_ROUTE,
   CATEGORIES_PATH,
@@ -48,6 +54,10 @@ export {
   type EmailText,
 } from './entities/email-template';
 export { emailTemplateFields } from './entities/email-template/fields';
+export * from './entities/email-phrase';
+export { emailPhraseFields } from './entities/email-phrase/fields';
+export * from './entities/shop-state';
+export { shopStateFields } from './entities/shop-state/fields';
 export {
   SELLER_PATH,
   sellerEntity,
@@ -133,10 +143,11 @@ export {
 } from './entities/payment-method';
 export { paymentMethodFields } from './entities/payment-method/fields';
 export {
-  DEFAULT_ORDER_DEADLINES,
+  DEFAULT_ORDER_RULES,
   ORDER_SETTINGS_PATH,
   orderSettingsEntity,
   type OrderDeadlines,
+  type OrderRules,
   type OrderSettings,
 } from './entities/order-settings';
 export { orderSettingsFields } from './entities/order-settings/fields';
@@ -154,7 +165,6 @@ export {
   REVIEW_BODY_MIN_LENGTH,
   REVIEW_HIDDEN_REASON_MAX_LENGTH,
   REVIEW_INVITATION_ROUTE,
-  REVIEW_LINK_LIFETIME_DAYS,
   REVIEW_LOCALES,
   REVIEW_NOT_DELIVERED_MESSAGE,
   REVIEW_REPLY_MAX_LENGTH,
@@ -182,6 +192,7 @@ export { createServices, KlotildaAuthService, type Services } from './services';
 /** Every entity, for the API's `toModelConfigs(allEntities)`. */
 export const allEntities = {
   adminUser: adminUserEntity,
+  bankAccount: bankAccountEntity,
   category: categoryEntity,
   product: productEntity,
   galleryItem: galleryItemEntity,
@@ -190,11 +201,19 @@ export const allEntities = {
   shippingMethod: shippingMethodEntity,
   paymentMethod: paymentMethodEntity,
   emailTemplate: emailTemplateEntity,
+  emailPhrase: emailPhraseEntity,
   seller: sellerEntity,
   legalDocumentVersion: legalDocumentVersionEntity,
+  shopState: shopStateEntity,
   siteText: siteTextEntity,
   review: reviewEntity,
 };
 
-/** Accounts are made by the seed script and signed in to through `/api/auth` only. */
-export const ENTITIES_WITHOUT_CRUD_ROUTES = [adminUserEntity.config.name];
+/**
+ * Accounts are made by the seed script and signed in to through `/api/auth` only; the bank account
+ * changes only with the admin's password (`BANK_ACCOUNT_PATH`).
+ */
+export const ENTITIES_WITHOUT_CRUD_ROUTES = [
+  adminUserEntity.config.name,
+  bankAccountEntity.config.name,
+];

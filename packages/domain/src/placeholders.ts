@@ -15,11 +15,14 @@ export function fillPlaceholders(
   });
 }
 
+/** The placeholders' names in `text`, each once (`["vs", "castka"]`). */
+export const placeholdersIn = (text: string): string[] => [
+  ...new Set([...text.matchAll(PLACEHOLDER)].map((match) => match[1] ?? '')),
+];
+
 /** The placeholders in `text` that aren't among `known`, each once (`["cena"]`). */
-export function unknownPlaceholders(text: string, known: readonly string[]): string[] {
-  const names = [...text.matchAll(PLACEHOLDER)].map((match) => match[1] ?? '');
-  return [...new Set(names.filter((name) => !known.includes(name)))];
-}
+export const unknownPlaceholders = (text: string, known: readonly string[]): string[] =>
+  placeholdersIn(text).filter((name) => !known.includes(name));
 
 /**
  * Whether `text` holds braces that aren't a whole placeholder (`{{vs}`, `{{cislo zasilky}}`): the

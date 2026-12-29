@@ -4,6 +4,8 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { Link } from "@/i18n/navigation";
+import PausedNotice from "@/components/shop/PausedNotice";
+import { useShopStatus } from "@/components/shop/ShopStatusProvider";
 import CartLine from "@/components/shop/CartLine";
 import { cartCount, cartTotal, isBlocked, useCart } from "@/store/cart.store";
 import { useCartCheck } from "@/store/use-cart-check";
@@ -15,6 +17,7 @@ export default function CartDrawer() {
   const items = useCart();
   const count = cartCount(items);
   const blocked = items.some(isBlocked);
+  const paused = useShopStatus().mode === "paused";
   // Prices and stock may have changed since the items went in: look again on every opening.
   const { checking } = useCartCheck(open);
 
@@ -108,8 +111,9 @@ export default function CartDrawer() {
                 {cartTotal(items).toLocaleString("cs-CZ")}&nbsp;{t("currency")}
               </span>
             </div>
+            <PausedNotice />
             {blocked && <p className="text-xs text-rose-600">{t("blocked")}</p>}
-            {blocked || checking ? (
+            {blocked || checking || paused ? (
               <span className="block w-full bg-stone-300 py-3 text-center text-sm tracking-widest text-white uppercase">
                 {checking ? t("checking") : t("checkout")}
               </span>
