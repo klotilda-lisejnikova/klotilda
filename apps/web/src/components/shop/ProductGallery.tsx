@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { mediaUrl } from "@/lib/media-url";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { ProductImage } from "@/services";
 import Lightbox, { type LightboxSlide } from "@/components/ui/Lightbox";
@@ -16,18 +16,13 @@ export default function ProductGallery({ images, alt }: Props) {
   const tGallery = useTranslations("home.gallery");
   const [activeIndex, setActiveIndex] = useState(0);
   const [failed, setFailed] = useState<Set<string>>(new Set());
-  const [loaded, setLoaded] = useState(false);
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
 
   const visible = images.filter((img) => !failed.has(img.id));
   const active = visible[activeIndex] ?? visible[0];
 
-  useEffect(() => {
-    setLoaded(false);
-  }, [active?.id]);
-
   if (!active) {
-    return <div className="aspect-square w-full bg-stone-100" />;
+    return <div className="aspect-[4/5] w-full rounded-md bg-stone-100" />;
   }
 
   const markFailed = (id: string) =>
@@ -45,25 +40,21 @@ export default function ProductGallery({ images, alt }: Props) {
 
   return (
     <>
-      <div className="flex flex-col gap-3">
+      <div className="flex min-w-0 flex-col gap-3">
         <button
           type="button"
           onClick={() => setLightboxIndex(visible.indexOf(active))}
           aria-label={`${tGallery("open")}: ${alt}`}
-          className="group focus-visible:outline-moss relative aspect-square w-full cursor-zoom-in overflow-hidden bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-4"
+          className="group focus-visible:outline-moss relative aspect-[4/5] w-full cursor-zoom-in overflow-hidden rounded-md bg-stone-100 focus-visible:outline-2 focus-visible:outline-offset-4"
         >
-          {!loaded && (
-            <div className="absolute inset-0 animate-pulse bg-stone-200" />
-          )}
           <Image
             key={active.id}
             src={mediaUrl(active.url)}
             alt={alt}
             fill
             sizes="(max-width: 768px) 100vw, 50vw"
-            className={`object-cover transition-opacity duration-300 ${loaded ? "opacity-100" : "opacity-0"}`}
+            className="object-cover"
             priority
-            onLoad={() => setLoaded(true)}
             onError={() => {
               markFailed(active.id);
               setActiveIndex(0);
@@ -89,7 +80,7 @@ export default function ProductGallery({ images, alt }: Props) {
         </button>
 
         {visible.length > 1 && (
-          <div className="flex gap-2">
+          <div className="flex flex-wrap gap-2">
             {visible.map((img, i) => (
               <button
                 key={img.id}
@@ -97,9 +88,9 @@ export default function ProductGallery({ images, alt }: Props) {
                 onClick={() => setActiveIndex(i)}
                 aria-label={`${i + 1} / ${visible.length}`}
                 aria-current={active.id === img.id}
-                className={`relative h-20 w-20 shrink-0 overflow-hidden bg-stone-100 transition-opacity ${
+                className={`relative h-20 w-[3.75rem] shrink-0 overflow-hidden rounded-sm bg-stone-100 transition-opacity ${
                   active.id === img.id
-                    ? "ring-2 ring-stone-800"
+                    ? "ring-moss ring-2 ring-offset-2 ring-offset-[#fafaf8]"
                     : "opacity-60 hover:opacity-80"
                 }`}
               >

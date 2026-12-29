@@ -6,267 +6,152 @@ import { useTranslations } from "next-intl";
 import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { Product } from "@/services";
-import { useCartStore } from "@/store/cart.store";
+import { maxQuantity, useCart, useCartStore } from "@/store/cart.store";
+import { useShopStatus } from "@/components/shop/ShopStatusProvider";
+import StockLabel from "@/components/shop/StockLabel";
+import { categoryName } from "@/lib/category";
+import { productText } from "@/lib/product-text";
 
 interface Props {
   product: Product;
   locale: string;
+  /** How wide the photo shows, for the browser to pick a file by (`sizes` of an image). */
+  photoSizes: string;
+  /** On screen at once (the first row): its photo loads before the rest. */
+  eager?: boolean;
+  /** Tags the photo with the category, where pieces of several stand together. */
+  showCategory?: boolean;
 }
 
-export default function ProductCard({ product, locale }: Props) {
-  const t = useTranslations("shop");
-  const [loaded, setLoaded] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [failed, setFailed] = useState<Set<string>>(new Set());
-  const { items, addItem } = useCartStore();
+const BAG_ICON = "M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z";
+const CHECK_ICON = "M5 13l4 4L19 7";
 
-  const name =
-    locale === "en" && product.name_en ? product.name_en : product.name_cs;
+function ButtonIcon({ path }: { path: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      className="h-4 w-4"
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.75}
+        d={path}
+      />
+    </svg>
+  );
+}
+
+/** Adds the piece from its card: a strip that rises on hover, a round button on touch screens. */
+function QuickAdd({ product, name }: { product: Product; name: string }) {
+  const t = useTranslations("shop");
+  const addItem = useCartStore((state) => state.addItem);
+  const cartLine = useCart().find((item) => item.productId === product.id);
+  // "In the cart" once there is no piece left to add.
+  const full = !!cartLine && cartLine.quantity >= maxQuantity(product);
+  const label = full
+    ? t("inCart")
+    : cartLine
+      ? t("addAnotherShort")
+      : t("addShort");
+
+  return (
+    <button
+      type="button"
+      onClick={() => addItem(product)}
+      disabled={full}
+      aria-label={`${label}: ${name}`}
+      className="bg-moss hover:bg-moss-deep focus-visible:outline-moss absolute z-10 flex items-center justify-center gap-2 text-sm text-[#fafaf8] transition-all duration-200 ease-out focus-visible:outline-2 disabled:bg-stone-600 pointer-coarse:right-2 pointer-coarse:bottom-2 pointer-coarse:h-11 pointer-coarse:w-11 pointer-coarse:rounded-full pointer-coarse:shadow-md pointer-fine:inset-x-0 pointer-fine:bottom-0 pointer-fine:translate-y-full pointer-fine:py-3 pointer-fine:opacity-0 pointer-fine:group-hover:translate-y-0 pointer-fine:group-hover:opacity-100 pointer-fine:focus-visible:translate-y-0 pointer-fine:focus-visible:opacity-100"
+    >
+      <ButtonIcon path={full ? CHECK_ICON : BAG_ICON} />
+      <span className="pointer-coarse:hidden">{label}</span>
+    </button>
+  );
+}
+
+/**
+ * A product in the grid: a 4:5 photo, the whole name, the price and the stock under it. Hovering
+ * shows the second photo, when there is one. The name's link covers the card; the button that
+ * adds to the cart lies above it.
+ */
+export default function ProductCard({
+  product,
+  locale,
+  photoSizes,
+  eager = false,
+  showCategory = false,
+}: Props) {
+  const t = useTranslations("shop");
+  const [failed, setFailed] = useState<Set<string>>(new Set());
+  const { mode } = useShopStatus();
+
+  const name = productText(product, "name", locale);
   const inStock = product.stockCount > 0;
-  const inCart = items.some((i) => i.productId === product.id);
-  const available = product.images.filter((img) => !failed.has(img.id));
-  const activeImage = available[activeIndex] ?? available[0];
+  const photos = product.images.filter((img) => !failed.has(img.id));
+  const [first, second] = photos;
 
   const markFailed = (id: string) => setFailed((p) => new Set([...p, id]));
 
-  const handleAddToCart = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    if (inStock && !inCart)
-      addItem({ productId: product.id, name, price: product.price });
-  };
-
-  const handlePrev = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setActiveIndex((p) => Math.max(0, p - 1));
-  };
-
-  const handleNext = (e: React.MouseEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setActiveIndex((p) => Math.min(available.length - 1, p + 1));
-  };
-
   return (
-    <Link href={`/shop/${product.id}`} className="group block">
-      <div className="overflow-hidden rounded-sm bg-white shadow-sm ring-1 ring-stone-100 transition-shadow duration-300 group-hover:shadow-md group-hover:ring-stone-200">
-        {/* ── Image ── */}
-        <div
-          className="relative aspect-square overflow-hidden bg-stone-50"
-          onMouseEnter={() => setHovered(true)}
-          onMouseLeave={() => {
-            setHovered(false);
-            setActiveIndex(0);
-          }}
-        >
-          {(!loaded || available.length === 0) && (
-            <div className="absolute inset-0 animate-pulse bg-stone-100" />
-          )}
+    <article className="group relative">
+      <div className="relative aspect-[4/5] overflow-hidden rounded-md bg-stone-200">
+        {first && (
+          <Image
+            src={mediaUrl(first.url)}
+            alt=""
+            fill
+            sizes={photoSizes}
+            priority={eager}
+            className={`object-cover ${inStock ? "" : "opacity-50 grayscale"}`}
+            onError={() => markFailed(first.id)}
+          />
+        )}
+        {/* Only a mouse can hover: hidden (so never downloaded) on touch screens. */}
+        {second && inStock && (
+          <Image
+            src={mediaUrl(second.url)}
+            alt=""
+            fill
+            sizes={photoSizes}
+            className="hidden object-cover opacity-0 transition-opacity duration-500 pointer-fine:block pointer-fine:group-hover:opacity-100"
+            onError={() => markFailed(second.id)}
+          />
+        )}
 
-          {available.map((img, i) => {
-            if (i > 0 && !hovered) return null;
-            return (
-              <Image
-                key={img.id}
-                src={mediaUrl(img.url)}
-                alt={name}
-                fill
-                sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, 25vw"
-                className={`object-cover transition-all duration-500 group-hover:scale-[1.03] ${
-                  activeImage?.id === img.id ? "opacity-100" : "opacity-0"
-                }`}
-                onLoad={i === 0 ? () => setLoaded(true) : undefined}
-                onError={() => markFailed(img.id)}
-              />
-            );
-          })}
+        {showCategory && product.category && (
+          <span className="absolute top-2 left-2 bg-[#fafaf8]/95 px-2 py-0.5 text-xs text-stone-700">
+            {categoryName(product.category, locale)}
+          </span>
+        )}
 
-          {/* Sold-out overlay */}
-          {!inStock && (
-            <div className="absolute inset-0 flex items-center justify-center bg-stone-900/35">
-              <span className="bg-white/90 px-3 py-1 text-xs tracking-widest text-stone-700 uppercase backdrop-blur-sm">
-                {t("soldOut")}
-              </span>
-            </div>
-          )}
+        {!inStock && (
+          <span className="absolute top-1/2 left-1/2 -translate-1/2 bg-stone-900 px-3 py-1 text-xs whitespace-nowrap text-white">
+            {t("soldOut")}
+          </span>
+        )}
 
-          {/* Arrow navigation */}
-          {available.length > 1 && (
-            <>
-              <button
-                aria-label="Předchozí"
-                disabled={activeIndex === 0}
-                onClick={handlePrev}
-                className={`absolute top-1/2 left-2 -translate-y-1/2 rounded-full bg-black/25 p-1 text-white backdrop-blur-sm transition-opacity duration-200 disabled:opacity-20 ${
-                  hovered ? "opacity-100" : "opacity-0"
-                }`}
-              >
-                <svg
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M15 19l-7-7 7-7"
-                  />
-                </svg>
-              </button>
-              <button
-                aria-label="Další"
-                disabled={activeIndex === available.length - 1}
-                onClick={handleNext}
-                className={`absolute top-1/2 right-2 -translate-y-1/2 rounded-full bg-black/25 p-1 text-white backdrop-blur-sm transition-opacity duration-200 disabled:opacity-20 ${
-                  hovered ? "opacity-100" : "opacity-0"
-                }`}
-              >
-                <svg
-                  className="h-3.5 w-3.5"
-                  fill="none"
-                  stroke="currentColor"
-                  viewBox="0 0 24 24"
-                >
-                  <path
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    strokeWidth={2}
-                    d="M9 5l7 7-7 7"
-                  />
-                </svg>
-              </button>
-            </>
-          )}
-
-          {/* Image dots — sit just above the add-to-cart strip when in stock */}
-          {available.length > 1 && (
-            <div
-              className={`absolute left-1/2 flex -translate-x-1/2 gap-1.5 transition-all duration-200 ${
-                hovered ? "opacity-100" : "opacity-0"
-              }`}
-              style={{ bottom: inStock ? "3rem" : "0.75rem" }}
-            >
-              {available.map((_, i) => (
-                <span
-                  key={i}
-                  className={`block h-1 w-1 rounded-full transition-colors ${
-                    i === activeIndex ? "bg-white" : "bg-white/50"
-                  }`}
-                />
-              ))}
-            </div>
-          )}
-
-          {/* Quick add-to-cart — slides up from bottom on hover */}
-          {inStock && (
-            <div
-              className={`absolute inset-x-0 bottom-0 transition-all duration-200 ease-out ${
-                hovered
-                  ? "translate-y-0 opacity-100"
-                  : "translate-y-full opacity-0"
-              }`}
-            >
-              <button
-                onClick={handleAddToCart}
-                disabled={inCart}
-                className={`flex w-full items-center justify-center gap-2 py-2.5 text-xs font-medium tracking-wider uppercase backdrop-blur-sm transition-colors ${
-                  inCart
-                    ? "cursor-default bg-stone-700/90 text-white/60"
-                    : "bg-stone-800/90 text-white hover:bg-stone-900 active:bg-stone-950"
-                }`}
-              >
-                {inCart ? (
-                  <>
-                    <svg
-                      className="h-3.5 w-3.5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M5 13l4 4L19 7"
-                      />
-                    </svg>
-                    {t("inCart")}
-                  </>
-                ) : (
-                  <>
-                    <svg
-                      className="h-3.5 w-3.5"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={1.75}
-                        d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"
-                      />
-                    </svg>
-                    {t("addToCart")}
-                  </>
-                )}
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* ── Info ── */}
-        <div className="flex items-start justify-between gap-2 p-3 pb-3.5">
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1">
-              <p className="truncate text-sm font-medium text-stone-800 transition-colors group-hover:text-stone-600">
-                {name}
-              </p>
-              <svg
-                className={`h-3.5 w-3.5 shrink-0 text-stone-400 transition-all duration-200 ${
-                  hovered ? "translate-x-0.5 opacity-100" : "opacity-0"
-                }`}
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M9 5l7 7-7 7"
-                />
-              </svg>
-            </div>
-
-            {/* Stock status */}
-            <div className="mt-1">
-              {inStock ? (
-                <span className="inline-flex items-center gap-1.5 text-xs text-emerald-600">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-500" />
-                  {t("inStock")}
-                  <span className="text-emerald-500/70">
-                    ({product.stockCount}&nbsp;ks)
-                  </span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-xs text-rose-500">
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" />
-                  {t("soldOut")}
-                </span>
-              )}
-            </div>
-          </div>
-
-          <p className="shrink-0 text-sm font-semibold text-stone-800 tabular-nums">
-            {product.price.toLocaleString("cs-CZ")}&nbsp;{t("currency")}
-          </p>
-        </div>
+        {inStock && mode === "open" && (
+          <QuickAdd product={product} name={name} />
+        )}
       </div>
-    </Link>
+
+      <h3 className="mt-3 font-serif text-xl leading-tight font-semibold text-stone-800">
+        <Link
+          href={`/shop/${product.id}`}
+          className="group-hover:text-moss-deep focus-visible:outline-moss line-clamp-2 transition-colors after:absolute after:inset-0 after:rounded-md focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-4"
+        >
+          {name}
+        </Link>
+      </h3>
+      <p className="mt-1 text-base font-medium text-stone-800 tabular-nums">
+        {product.price.toLocaleString("cs-CZ")}&nbsp;{t("currency")}
+      </p>
+      <p className="mt-0.5 text-sm">
+        <StockLabel stockCount={product.stockCount} />
+      </p>
+    </article>
   );
 }

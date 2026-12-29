@@ -1,7 +1,13 @@
 import { defineEntity } from '@eleansphere/entity-core';
 import type { InferCreateDto } from '@eleansphere/entity-core';
+import type { PaymentKind } from '../../constants';
 import { orderFields } from './fields';
 import type { customerFields } from './fields';
+import { ORDER_ACTION_ROUTE } from './workflow';
+import type { OrderAction, OrderActionRequest } from './workflow';
+
+export * from './workflow';
+export * from './unpaid';
 
 export const ORDERS_PATH = '/api/orders';
 /** Where the shop places an order: public, and the only way an order comes to be. */
@@ -25,19 +31,38 @@ export interface CheckoutItem {
   quantity: number;
 }
 
-/** `POST /api/checkout` */
-export type CheckoutRequest = InferCreateDto<typeof customerFields> & { items: CheckoutItem[] };
+/**
+ * `POST /api/checkout`. `termsAccepted` must be `true`: the customer ticked that they have read the
+ * terms (and the complaints procedure in them); the order stores which version and when.
+ * `termsVersion` is the version the shop showed: when another has been published since, the order
+ * is refused with 412 (`TERMS_CHANGED`), so the customer reads the new one first.
+ */
+export type CheckoutRequest = InferCreateDto<typeof customerFields> & {
+  items: CheckoutItem[];
+  termsAccepted: true;
+  termsVersion?: string;
+};
 
-/** What the shop shows after checkout: how to pay. */
-export interface CheckoutResponse {
+/** The checkout's answer when the terms the customer agreed to are no longer the current ones. */
+export const TERMS_CHANGED = 412;
+
+interface PlacedOrderAnswer {
   orderId: string;
   variableSymbol: string;
-  /** CZK, shipping included. */
+  /** CZK, shipping and the payment fee included. */
   amount: number;
-  bankAccount: string;
-  /** A QR payment code (SPD) as a PNG data URL. */
-  qrCodeDataUrl: string;
+  paymentKind: PaymentKind;
 }
+
+/** What the shop shows after checkout: how to pay — the account and a QR code for a transfer. */
+export type CheckoutResponse =
+  | (PlacedOrderAnswer & {
+      paymentKind: 'bank_transfer';
+      bankAccount: string;
+      /** A QR payment code (SPD) as a PNG data URL. */
+      qrCodeDataUrl: string;
+    })
+  | (PlacedOrderAnswer & { paymentKind: 'cash' });
 
 /**
  * Orders from the shop. They are placed through `POST /api/checkout`; the admin lists them and
@@ -50,7 +75,16 @@ export const orderEntity = defineEntity({
   access: { read: 'auth', write: 'auth' },
   fields: orderFields,
   query: {
-    filter: { paymentStatus: 'eq', orderStatus: 'eq' },
+    // Lists of values: the admin's tabs each cover a few statuses (and keep cash orders, paid
+    // only at pickup, out of "awaiting payment"). The dates as ranges: the overview reads the
+    // paid orders of its months and counts the overdue ones.
+    filter: {
+      paymentStatus: 'in',
+      orderStatus: 'in',
+      paymentKind: 'in',
+      createdAt: 'range',
+      paymentDueAt: 'range',
+    },
     sort: ['createdAt', 'totalAmount'],
     defaultSort: '-createdAt',
     search: ['customerLastName', 'customerEmail', 'variableSymbol'],
@@ -61,6 +95,15 @@ export const orderEntity = defineEntity({
     class extends Base {
       checkout(request: CheckoutRequest) {
         return this.post<CheckoutResponse>(CHECKOUT_PATH, request);
+      }
+
+      /** Takes the order a step further (`availableActions`); answers the updated order. */
+      act(id: string, action: OrderAction, request: OrderActionRequest = {}) {
+        const path = ORDER_ACTION_ROUTE.replace(':id', encodeURIComponent(id)).replace(
+          ':action',
+          action
+        );
+        return this.post<Order>(path, request);
       }
     },
 });

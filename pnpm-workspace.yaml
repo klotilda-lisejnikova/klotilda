@@ -9,5 +9,10 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   vue-demi: true
+overrides:
+  # Next accepts older releases too; those carry known holes in the bundled image libraries.
+  sharp: ^0.35.5
+  # Next pins a PostCSS release with known holes in its source map handling.
+  'next>postcss': ^8.5.23
 minimumReleaseAgeExclude:
   - '@eleansphere/*'

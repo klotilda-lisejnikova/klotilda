@@ -4,11 +4,15 @@
     "gallery": "Galerie",
     "shop": "E-shop",
     "contact": "Kontakt",
-    "menu": "Menu"
+    "menu": "Menu",
+    "language": "English",
+    "instagram": "Instagram"
   },
   "footer": {
-    "copyright": "© 2026 Klotilda. Všechna práva vyhrazena.",
-    "tagline": "Keramika, linoryty a výšivky"
+    "copyright": "© {year} Klotilda. Všechna práva vyhrazena.",
+    "tagline": "Keramika, linoryty a výšivky",
+    "legal": "Právní informace",
+    "seller": "Prodávající"
   },
   "metadata": {
     "title": "Klotilda — Originální keramika, výšivky a linoryty",
@@ -17,17 +21,20 @@
   "checkoutResult": {
     "successTitle": "Objednávka přijata",
     "successBody": "Objednávku jsme přijali a snížili sklad. Dokončete prosím platbu naskenováním QR kódu níže — potvrzení s platebními údaji jsme vám poslali i na e-mail.",
+    "successBodyCash": "Objednávku jsme přijali a snížili sklad. Zaplatíte ji hotově při převzetí; až bude připravená, ozveme se, kde a kdy si ji vyzvednete. Potvrzení jsme vám poslali i na e-mail.",
     "backHome": "Zpět na úvod",
     "qrAlt": "QR kód pro platbu",
     "qrHint": "Naskenujte v mobilním bankovnictví",
     "account": "Číslo účtu",
     "variableSymbol": "Variabilní symbol",
-    "amount": "Částka"
+    "orderNumber": "Číslo objednávky",
+    "amount": "Částka",
+    "amountAtPickup": "Zaplatíte při převzetí"
   },
   "checkout": {
     "steps": {
-      "contact": "Kontakt",
       "shipping": "Doprava",
+      "contact": "Kontakt",
       "payment": "Platba",
       "summary": "Shrnutí"
     },
@@ -38,24 +45,33 @@
       "phone": "Telefon (volitelné)",
       "street": "Ulice a číslo popisné",
       "city": "Město",
-      "zip": "PSČ"
+      "zip": "PSČ",
+      "address": "Kam zásilku poslat",
+      "addressMissing": "Zvolená doprava teď doručuje na adresu. Doplňte ji prosím.",
+      "pickup": "Objednávku si vyzvednete osobně, adresu nepotřebujeme."
     },
     "shipping": {
-      "zasilkovna": "Zásilkovna",
-      "ceska_posta": "Česká pošta",
-      "osobni_odber": "Osobní odběr v Praze",
-      "free": "Zdarma"
+      "free": "Zdarma",
+      "loading": "Načítám způsoby dopravy…",
+      "unavailable": "Způsoby dopravy se nepodařilo načíst. Zkuste to prosím za chvíli znovu.",
+      "gone": "Zvolený způsob dopravy už není v nabídce. Vyberte prosím jiný.",
+      "none": "Momentálně nelze vybrat žádný způsob dopravy. Zkuste to prosím později."
     },
     "payment": {
-      "qr": "Platba QR kódem",
-      "qrDesc": "Po odeslání objednávky naskenujte QR kód v mobilním bankovnictví, nebo zadejte platbu ručně podle zobrazených údajů."
+      "loading": "Načítám způsoby platby…",
+      "unavailable": "Způsoby platby se nepodařilo načíst. Zkuste to prosím za chvíli znovu.",
+      "gone": "Zvolený způsob platby už není v nabídce nebo nejde s vybranou dopravou. Vyberte prosím jiný.",
+      "none": "K vybrané dopravě teď nelze vybrat žádný způsob platby. Zkuste prosím jinou dopravu."
     },
     "summary": {
-      "items": "Položky",
       "shipping": "Doprava",
+      "payment": "Platba",
       "total": "Celkem",
       "notes": "Poznámka k objednávce (volitelné)",
-      "confirm": "Potvrdit a zaplatit"
+      "confirm": "Objednat s povinností platby",
+      "terms": "Seznámil/a jsem se s <terms>obchodními podmínkami</terms> včetně <complaints>reklamačního řádu</complaints> a souhlasím s nimi.",
+      "termsRequired": "Pro odeslání objednávky prosím potvrďte obchodní podmínky.",
+      "privacy": "Osobní údaje zpracujeme k vyřízení objednávky, viz <privacy>zásady ochrany osobních údajů</privacy>."
     },
     "next": "Pokračovat",
     "back": "Zpět",
@@ -63,7 +79,25 @@
     "emptyCart": "Váš košík je prázdný.",
     "goToShop": "Přejít do e-shopu",
     "loading": "Zpracovávám objednávku…",
-    "error": "Nastala chyba při vytváření objednávky. Zkuste to prosím znovu."
+    "error": "Nastala chyba při vytváření objednávky. Zkuste to prosím znovu.",
+    "errorChanged": "Některé položky se mezitím změnily. Zkontrolujte prosím košík a potvrďte znovu.",
+    "cartChangedTitle": "Od přidání do košíku se něco změnilo:",
+    "errorTermsChanged": "Obchodní podmínky se mezitím změnily. Přečtěte si prosím nové znění a potvrďte je znovu.",
+    "errorTooMany": "Objednávek přišlo krátce po sobě příliš mnoho. Zkuste to prosím za hodinu.",
+    "errorShopClosed": "E-shop teď objednávky nepřijímá, objednávka se neodeslala. Zkuste to prosím později.",
+    "headings": {
+      "shipping": "Jak si to chcete převzít?",
+      "shippingHint": "Adresu budeme chtít jen tehdy, když ji doprava potřebuje.",
+      "contact": "Na koho se můžeme obrátit?",
+      "payment": "Jak chcete zaplatit?",
+      "summary": "Zkontrolujte objednávku"
+    },
+    "overview": {
+      "title": "Vaše objednávka",
+      "show": "Objednávka · {count, plural, one {# kus} few {# kusy} other {# kusů}}",
+      "items": "Zboží"
+    },
+    "backToShop": "Zpět do e-shopu"
   },
   "cart": {
     "title": "Košík",
@@ -72,54 +106,79 @@
     "total": "Celkem",
     "checkout": "Přejít k pokladně",
     "continueShopping": "Pokračovat v nákupu",
-    "currency": "Kč"
+    "currency": "Kč",
+    "close": "Zavřít košík",
+    "quantity": "Počet",
+    "increase": "Přidat kus",
+    "decrease": "Ubrat kus",
+    "blocked": "Nejdřív z košíku odeber položky, které už nejsou k mání.",
+    "checking": "Ověřuji dostupnost…",
+    "issues": {
+      "soldOut": "Mezitím se vyprodalo — odeber to prosím z košíku.",
+      "unavailable": "Už není v nabídce — odeber to prosím z košíku.",
+      "priceChanged": "Cena se změnila, dřív {previous} Kč.",
+      "reduced": "Skladem už jen {count} ks, počet jsme upravili."
+    }
   },
   "shop": {
     "title": "E-shop",
+    "paused": "Nové objednávky teď nepřijímáme.",
+    "pausedBtn": "Teď neprodáváme",
     "description": "Originální ručně vyráběná díla",
-    "heroSubtitle": "Keramika · Výšivka · Linoryt",
-    "productsCount": "{count} položek",
     "filters": {
-      "all": "Vše",
-      "keramika": "Keramika",
-      "vysivka": "Výšivka",
-      "linoryt": "Linoryt"
+      "all": "Vše"
     },
-    "inStock": "Skladem",
     "soldOut": "Vyprodáno",
     "addToCart": "Přidat do košíku",
     "inCart": "V košíku",
     "soldOutBtn": "Vyprodáno",
     "empty": "Žádné produkty v této kategorii.",
-    "currency": "Kč"
+    "currency": "Kč",
+    "addAnother": "Přidat další ({count} v košíku)",
+    "addShort": "Do košíku",
+    "addAnotherShort": "Přidat další",
+    "lastPieceOriginal": "Originál · poslední kus",
+    "piecesInStock": "{count, plural, one {Zbývá # kus} few {Zbývají # kusy} other {Zbývá # kusů}}",
+    "soldOutNote": "Už má nového majitele",
+    "sections": {
+      "details": "Rozměry a materiál",
+      "care": "Péče",
+      "delivery": "Doprava a platba",
+      "shipping": "Doprava",
+      "payment": "Platba",
+      "free": "zdarma"
+    },
+    "related": "Mohlo by se vám líbit",
+    "added": {
+      "title": "Přidáno do košíku",
+      "checkout": "K pokladně",
+      "close": "Zavřít"
+    }
   },
   "home": {
     "hero": {
-      "title": "Klotilda",
+      "headline": "Drobné radůstky ručně z Prahy, každá jen jednou",
       "subtitle": "Keramika · Výšivka · Linoryt",
-      "scroll": "Procházet"
+      "shop": "Do e-shopu",
+      "gallery": "Galerie"
+    },
+    "latest": {
+      "title": "Nově v e-shopu",
+      "all": "Celý e-shop"
     },
     "about": {
       "title": "O mně",
       "bio1": "Ahoj, jsem Klotilda a tvořím v Praze drobné radůstky, které si můžeš koupit na těchto stránkách. Tak směle do toho!",
       "bio2": "",
-      "crafts": {
-        "ceramics": "Keramika",
-        "embroidery": "Výšivka",
-        "linocut": "Linoryt"
-      }
+      "bio3": "",
+      "photoAlt": "Klotilda v ateliéru",
+      "workshopAlt": "Z dílny"
     },
     "gallery": {
       "title": "Galerie",
       "subtitle": "Výběr z posledních prací",
-      "categories": {
-        "keramika": "Keramika",
-        "vysivka": "Výšivka",
-        "linoryt": "Linoryt"
-      },
       "open": "Zvětšit",
-      "previous": "Předchozí práce",
-      "next": "Další práce"
+      "showAll": "Zobrazit celou galerii ({count})"
     },
     "cta": {
       "title": "Originály k prodeji",
@@ -139,5 +198,68 @@
     "close": "Zavřít",
     "previous": "Předchozí",
     "next": "Další"
+  },
+  "legal": {
+    "terms": {
+      "title": "Obchodní podmínky"
+    },
+    "privacy": {
+      "title": "Ochrana osobních údajů"
+    },
+    "withdrawal": {
+      "title": "Odstoupení od smlouvy",
+      "short": "Formulář pro odstoupení"
+    },
+    "complaints": "Reklamace",
+    "effectiveFrom": "Platné od {date}",
+    "draft": "Návrh: údaje prodávající jsou zatím zástupné a texty čekají na kontrolu. Na klotilda.cz se stránka ukáže, až bude vše doplněné.",
+    "print": "Vytisknout formulář",
+    "archived": "Starší znění, platné od {date}.",
+    "current": "Aktuální znění",
+    "versions": "Dřívější znění",
+    "czechOnly": "Toto znění je jen v češtině."
+  },
+  "reviews": {
+    "title": "Recenze",
+    "description": "Co o nákupu u Klotildy píšou zákazníci, kteří u nás opravdu nakoupili.",
+    "average": "{average, number} z 5",
+    "count": "{count, plural, one {# recenze} few {# recenze} other {# recenzí}}",
+    "empty": "Zatím tu žádná recenze není.",
+    "source": "Recenze mohou napsat jen zákazníci, kteří u nás nakoupili, přes odkaz z e-mailu po doručení objednávky. Zveřejňujeme kladné i záporné; skrýváme jen recenze sprosté, urážlivé, se spamem nebo s cizími osobními údaji.",
+    "stars": "{rating, number} z 5 hvězdiček",
+    "bought": "Koupeno:",
+    "reply": "Odpověď Klotildy",
+    "otherLanguage": "Napsáno anglicky",
+    "all": "Všechny recenze",
+    "product": "Recenze tohoto kusu",
+    "write": {
+      "title": "Napsat recenzi",
+      "intro": "Děkujeme, že jste u nás nakoupili. Jak jste spokojeni? Napište, jak kousek vypadá naživo, jak dorazil, cokoli, co by se hodilo dalším zákazníkům.",
+      "loading": "Načítám…",
+      "pieces": "Vaše objednávka",
+      "rating": "Hodnocení",
+      "ratingOption": "{rating} z 5",
+      "body": "Vaše recenze",
+      "bodyHint": "{min} až {max} znaků",
+      "name": "Podepsat jako",
+      "nameHint": "Takhle se jméno ukáže u recenze.",
+      "consent": "Souhlasím se zveřejněním recenze s tímto jménem na klotilda.cz.",
+      "privacy": "Jak s recenzí naložíme",
+      "submit": "Odeslat recenzi",
+      "sending": "Odesílám…",
+      "expires": "Odkaz platí do {date}.",
+      "thanksTitle": "Děkujeme za recenzi!",
+      "thanksBody": "Na webu se ukáže, jakmile ji zkontrolujeme.",
+      "toReviews": "Přečíst ostatní recenze",
+      "invalid": "Odkaz na recenzi neplatí nebo už vypršel. Napište nám a pošleme vám nový.",
+      "notDelivered": "Objednávku půjde ohodnotit, až bude doručená.",
+      "already": "Tuhle objednávku už jste ohodnotili. Děkujeme!",
+      "loadError": "Odkaz se nepodařilo načíst. Zkuste to prosím za chvíli znovu.",
+      "error": "Recenzi se nepodařilo odeslat. Zkuste to prosím znovu.",
+      "checkFields": "Zkontrolujte prosím text recenze (aspoň {min} znaků) a jméno.",
+      "ratingMissing": "Vyberte prosím počet hvězdiček."
+    },
+    "shopLink": "Recenze zákazníků",
+    "back": "E-shop"
   }
 }

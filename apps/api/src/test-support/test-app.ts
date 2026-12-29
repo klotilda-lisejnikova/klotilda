@@ -9,7 +9,7 @@ import {
   MemoryStorageAdapter,
 } from '@eleansphere/be-core';
 import type { CoreInstance } from '@eleansphere/be-core';
-import { adminUserEntity } from '@klotilda/domain';
+import { adminUserEntity, shopStateEntity } from '@klotilda/domain';
 import { buildAppConfig } from '../app-config';
 import type { AppConfigOverrides } from '../app-config';
 import type { Environment } from '../env';
@@ -34,8 +34,10 @@ export const testEnvironment: Environment = {
   emailFrom: 'Klotilda <info@klotilda.test>',
   email: { kind: 'log' },
   adminEmail: ARTIST_EMAIL,
+  siteUrl: 'https://klotilda.test',
+  webRevalidation: undefined,
   storage: { kind: 'memory' },
-  bankAccount: { iban: 'CZ6508000000192000145399', display: '192000145399/0800' },
+  bankAccount: { iban: 'CZ6508000000192000145399', bic: null, display: '192000145399/0800' },
 };
 
 export const bearer = (token: string) => `Bearer ${token}`;
@@ -53,7 +55,7 @@ export interface TestApp {
 
 /**
  * A fresh API on a Postgres schema of its own (dropped again by `close`), migrated like
- * production, with in-memory e-mail and files and without rate limits.
+ * production, with in-memory e-mail and files, without rate limits and with the shop open.
  */
 export async function startTestApp(
   overrides: Omit<AppConfigOverrides, 'schema' | 'emailTransport'> = {}
@@ -73,6 +75,7 @@ export async function startTestApp(
     })
   );
 
+  await core.models[shopStateEntity.config.name].update({ mode: 'open' }, { where: {} });
   const api = () => request(core.app);
   return {
     core,

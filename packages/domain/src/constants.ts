@@ -1,26 +1,33 @@
-/** What the artist makes: a product's and a gallery picture's `category`. */
-export const PRODUCT_CATEGORIES = ['keramika', 'vysivka', 'linoryt'] as const;
-export type ProductCategory = (typeof PRODUCT_CATEGORIES)[number];
+/**
+ * What a shipping method does with a paid order: a carrier takes it (`delivery`, the order is
+ * shipped) or the customer collects it (`pickup`, the order is made ready). The methods themselves
+ * are rows the admin manages (`ShippingMethod`).
+ */
+export const SHIPPING_KINDS = ['delivery', 'pickup'] as const;
+export type ShippingKind = (typeof SHIPPING_KINDS)[number];
 
-/** How an order travels, with what it costs in CZK. The server charges these, never the client. */
-export const SHIPPING_PRICES = {
-  zasilkovna: 99,
-  ceska_posta: 129,
-  osobni_odber: 0,
-} as const;
-export type ShippingMethod = keyof typeof SHIPPING_PRICES;
-export const SHIPPING_METHODS = [
-  'zasilkovna',
-  'ceska_posta',
-  'osobni_odber',
-] as const satisfies readonly ShippingMethod[];
+/**
+ * How an order is paid, which decides what the shop and the admin do: a bank transfer before the
+ * order goes out (variable symbol, QR code), or cash when the customer picks it up (only with a
+ * `pickup` shipping method). The methods themselves are rows the admin manages (`PaymentMethod`).
+ */
+export const PAYMENT_KINDS = ['bank_transfer', 'cash'] as const;
+export type PaymentKind = (typeof PAYMENT_KINDS)[number];
 
-/** Payments arrive by bank transfer; the admin records what reached the account. */
+/** The admin records a payment once it reached the account, or the cash was handed over. */
 export const PAYMENT_STATUSES = ['pending', 'paid', 'failed', 'refunded'] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export const DEFAULT_PAYMENT_STATUS = 'pending' satisfies PaymentStatus;
 
-export const ORDER_STATUSES = ['new', 'processing', 'shipped', 'delivered', 'cancelled'] as const;
+/** `ready`: waiting to be picked up (a `pickup` shipping method), where others are `shipped`. */
+export const ORDER_STATUSES = [
+  'new',
+  'processing',
+  'ready',
+  'shipped',
+  'delivered',
+  'cancelled',
+] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 export const DEFAULT_ORDER_STATUS = 'new' satisfies OrderStatus;
 
@@ -28,8 +35,12 @@ export const DEFAULT_ORDER_STATUS = 'new' satisfies OrderStatus;
 export const GALLERY_ROWS = [1, 2] as const;
 export type GalleryRow = (typeof GALLERY_ROWS)[number];
 
-/** Uploaded photos belong to a product or a gallery picture, in the `image` role. */
-export const FILE_REF_TYPES = { product: 'Product', galleryItem: 'GalleryItem' } as const;
+/** Uploaded photos belong to a product, a gallery picture or the home page, in the `image` role. */
+export const FILE_REF_TYPES = {
+  product: 'Product',
+  galleryItem: 'GalleryItem',
+  siteImage: 'SiteImage',
+} as const;
 export const IMAGE_ROLE = 'image';
 
 /** Originals are one of a kind: a new product has one piece in stock. */

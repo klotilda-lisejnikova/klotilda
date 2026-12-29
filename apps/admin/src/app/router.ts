@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router';
+import { isEmailTemplateKey, isLegalDocumentKey } from '@klotilda/domain';
 import AdminLayout from '@/layouts/AdminLayout.vue';
 import { useSession } from './session';
 
@@ -15,7 +16,11 @@ export const router = createRouter({
       path: '/',
       component: AdminLayout,
       children: [
-        { path: '', redirect: { name: 'orders' } },
+        {
+          path: '',
+          name: 'overview',
+          component: () => import('@/pages/OverviewPage.vue'),
+        },
         {
           path: 'orders',
           name: 'orders',
@@ -44,6 +49,69 @@ export const router = createRouter({
           props: true,
         },
         {
+          path: 'categories',
+          name: 'categories',
+          component: () => import('@/pages/CategoriesPage.vue'),
+        },
+        {
+          path: 'shop',
+          name: 'shop-settings',
+          component: () => import('@/pages/ShopSettingsPage.vue'),
+        },
+        {
+          path: 'shipping',
+          name: 'shipping-methods',
+          component: () => import('@/pages/ShippingMethodsPage.vue'),
+        },
+        {
+          path: 'payments',
+          name: 'payment-methods',
+          component: () => import('@/pages/PaymentMethodsPage.vue'),
+        },
+        {
+          path: 'seller',
+          name: 'seller',
+          component: () => import('@/pages/SellerPage.vue'),
+        },
+        {
+          path: 'texts',
+          name: 'site-texts',
+          component: () => import('@/pages/SiteTextsPage.vue'),
+        },
+        {
+          path: 'legal',
+          name: 'legal-documents',
+          component: () => import('@/pages/LegalDocumentsPage.vue'),
+        },
+        {
+          path: 'legal/:document',
+          name: 'legal-document',
+          component: () => import('@/pages/LegalDocumentPage.vue'),
+          props: true,
+          // Only the legal pages there are have a page; any other goes back to the list.
+          beforeEnter: (to) =>
+            isLegalDocumentKey(String(to.params.document)) || { name: 'legal-documents' },
+        },
+        {
+          path: 'emails',
+          name: 'email-templates',
+          component: () => import('@/pages/EmailTemplatesPage.vue'),
+        },
+        {
+          path: 'emails/:templateKey',
+          name: 'email-template',
+          component: () => import('@/pages/EmailTemplatePage.vue'),
+          props: true,
+          // Only the fixed e-mails have a page; any other key goes back to the list.
+          beforeEnter: (to) =>
+            isEmailTemplateKey(String(to.params.templateKey)) || { name: 'email-templates' },
+        },
+        {
+          path: 'reviews',
+          name: 'reviews',
+          component: () => import('@/pages/ReviewsPage.vue'),
+        },
+        {
           path: 'gallery',
           name: 'gallery',
           component: () => import('@/pages/GalleryPage.vue'),
@@ -68,7 +136,7 @@ export const router = createRouter({
 router.beforeEach(async (to) => {
   const session = useSession();
   await session.restore();
-  if (to.meta.guest) return session.isSignedIn.value ? { name: 'orders' } : true;
+  if (to.meta.guest) return session.isSignedIn.value ? { name: 'overview' } : true;
   if (!session.isSignedIn.value) return { name: 'sign-in', query: { redirect: to.fullPath } };
   return true;
 });

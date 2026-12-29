@@ -4,11 +4,15 @@
     "gallery": "Gallery",
     "shop": "Shop",
     "contact": "Contact",
-    "menu": "Menu"
+    "menu": "Menu",
+    "language": "Česky",
+    "instagram": "Instagram"
   },
   "footer": {
-    "copyright": "© 2026 Klotilda. All rights reserved.",
-    "tagline": "Original ceramics, embroidery and linocuts"
+    "copyright": "© {year} Klotilda. All rights reserved.",
+    "tagline": "Original ceramics, embroidery and linocuts",
+    "legal": "Legal information",
+    "seller": "Seller"
   },
   "metadata": {
     "title": "Klotilda — Original Ceramics, Embroidery & Linocuts",
@@ -17,17 +21,20 @@
   "checkoutResult": {
     "successTitle": "Order received",
     "successBody": "Your order has been received and the stock reserved. Please complete payment by scanning the QR code below — a confirmation with the payment details was also sent to your email.",
+    "successBodyCash": "Your order has been received and the stock reserved. You pay in cash when you pick it up; once it is ready, we'll let you know where and when. A confirmation was also sent to your email.",
     "backHome": "Back to home",
     "qrAlt": "Payment QR code",
     "qrHint": "Scan with your mobile banking app",
     "account": "Account number",
     "variableSymbol": "Variable symbol",
-    "amount": "Amount"
+    "orderNumber": "Order number",
+    "amount": "Amount",
+    "amountAtPickup": "To pay at pickup"
   },
   "checkout": {
     "steps": {
-      "contact": "Contact",
       "shipping": "Shipping",
+      "contact": "Contact",
       "payment": "Payment",
       "summary": "Summary"
     },
@@ -38,24 +45,33 @@
       "phone": "Phone (optional)",
       "street": "Street and house number",
       "city": "City",
-      "zip": "ZIP code"
+      "zip": "ZIP code",
+      "address": "Where to send the parcel",
+      "addressMissing": "The shipping option you chose now delivers to an address. Please fill it in.",
+      "pickup": "You will pick the order up in person, so we need no address."
     },
     "shipping": {
-      "zasilkovna": "Zásilkovna",
-      "ceska_posta": "Czech Post",
-      "osobni_odber": "Personal pickup in Prague",
-      "free": "Free"
+      "free": "Free",
+      "loading": "Loading shipping options…",
+      "unavailable": "Shipping options could not be loaded. Please try again in a moment.",
+      "gone": "The shipping option you chose is no longer offered. Please choose another.",
+      "none": "No shipping option is available right now. Please try again later."
     },
     "payment": {
-      "qr": "QR code payment",
-      "qrDesc": "After placing your order, scan the QR code in your mobile banking app, or enter the transfer manually using the details shown."
+      "loading": "Loading payment methods…",
+      "unavailable": "The payment methods could not be loaded. Please try again in a moment.",
+      "gone": "The chosen payment method is no longer offered or doesn't go with the chosen shipping. Please choose another.",
+      "none": "No payment method can be chosen for this shipping right now. Please try another shipping method."
     },
     "summary": {
-      "items": "Items",
       "shipping": "Shipping",
+      "payment": "Payment",
       "total": "Total",
       "notes": "Order note (optional)",
-      "confirm": "Confirm & pay"
+      "confirm": "Order with obligation to pay",
+      "terms": "I have read and agree to the <terms>terms and conditions</terms>, including the <complaints>complaints procedure</complaints>.",
+      "termsRequired": "Please confirm the terms to send the order.",
+      "privacy": "We process your personal data to handle the order, see the <privacy>privacy policy</privacy>."
     },
     "next": "Continue",
     "back": "Back",
@@ -63,7 +79,25 @@
     "emptyCart": "Your cart is empty.",
     "goToShop": "Go to shop",
     "loading": "Processing order…",
-    "error": "Something went wrong. Please try again."
+    "error": "Something went wrong. Please try again.",
+    "errorChanged": "Some items changed in the meantime. Please check your cart and confirm again.",
+    "cartChangedTitle": "Something changed since these went into your cart:",
+    "errorTermsChanged": "The terms and conditions have changed in the meantime. Please read the new version and accept it again.",
+    "errorTooMany": "Too many orders arrived in a short time. Please try again in an hour.",
+    "errorShopClosed": "The shop is not taking orders right now and yours was not sent. Please try again later.",
+    "headings": {
+      "shipping": "How would you like to receive it?",
+      "shippingHint": "We ask for an address only when the delivery needs one.",
+      "contact": "Who can we contact?",
+      "payment": "How would you like to pay?",
+      "summary": "Check your order"
+    },
+    "overview": {
+      "title": "Your order",
+      "show": "Order · {count, plural, one {# piece} other {# pieces}}",
+      "items": "Items"
+    },
+    "backToShop": "Back to the shop"
   },
   "cart": {
     "title": "Cart",
@@ -72,54 +106,79 @@
     "total": "Total",
     "checkout": "Proceed to checkout",
     "continueShopping": "Continue shopping",
-    "currency": "CZK"
+    "currency": "CZK",
+    "close": "Close the cart",
+    "quantity": "Quantity",
+    "increase": "Add one",
+    "decrease": "Remove one",
+    "blocked": "Please remove the items that are no longer available first.",
+    "checking": "Checking availability…",
+    "issues": {
+      "soldOut": "Sold out in the meantime — please remove it from the cart.",
+      "unavailable": "No longer available — please remove it from the cart.",
+      "priceChanged": "The price changed, it was {previous} CZK.",
+      "reduced": "Only {count} left in stock, so we adjusted the quantity."
+    }
   },
   "shop": {
     "title": "Shop",
+    "paused": "We are not taking new orders right now.",
+    "pausedBtn": "Not selling right now",
     "description": "Original handmade works",
-    "heroSubtitle": "Ceramics · Embroidery · Linocut",
-    "productsCount": "{count} items",
     "filters": {
-      "all": "All",
-      "keramika": "Ceramics",
-      "vysivka": "Embroidery",
-      "linoryt": "Linocut"
+      "all": "All"
     },
-    "inStock": "In stock",
     "soldOut": "Sold out",
     "addToCart": "Add to cart",
     "inCart": "In cart",
     "soldOutBtn": "Sold out",
     "empty": "No products in this category.",
-    "currency": "CZK"
+    "currency": "CZK",
+    "addAnother": "Add another ({count} in cart)",
+    "addShort": "Add to cart",
+    "addAnotherShort": "Add another",
+    "lastPieceOriginal": "One of a kind · last piece",
+    "piecesInStock": "{count, plural, one {# piece} other {# pieces}} left",
+    "soldOutNote": "Found a new owner",
+    "sections": {
+      "details": "Dimensions and material",
+      "care": "Care",
+      "delivery": "Delivery and payment",
+      "shipping": "Delivery",
+      "payment": "Payment",
+      "free": "free"
+    },
+    "related": "You might also like",
+    "added": {
+      "title": "Added to the cart",
+      "checkout": "Go to checkout",
+      "close": "Close"
+    }
   },
   "home": {
     "hero": {
-      "title": "Klotilda",
+      "headline": "Small handmade joys from Prague, each made only once",
       "subtitle": "Original ceramics · embroidery · linocut",
-      "scroll": "Explore"
+      "shop": "Visit the shop",
+      "gallery": "Gallery"
+    },
+    "latest": {
+      "title": "New in the shop",
+      "all": "The whole shop"
     },
     "about": {
       "title": "About",
       "bio1": "My name is Klotilda and I create in Prague. My work grows from a love of traditional crafts — ceramics, embroidery and linocut — which I connect with a contemporary sensibility.",
       "bio2": "Each piece is made by hand in my studio, without rush. I believe the objects around us can be not only beautiful but deeply personal.",
-      "crafts": {
-        "ceramics": "Ceramics",
-        "embroidery": "Embroidery",
-        "linocut": "Linocut"
-      }
+      "bio3": "",
+      "photoAlt": "Klotilda in her studio",
+      "workshopAlt": "From the workshop"
     },
     "gallery": {
       "title": "Gallery",
       "subtitle": "A selection of recent works",
-      "categories": {
-        "keramika": "Ceramics",
-        "vysivka": "Embroidery",
-        "linoryt": "Linocut"
-      },
       "open": "Enlarge",
-      "previous": "Previous work",
-      "next": "Next work"
+      "showAll": "Show the whole gallery ({count})"
     },
     "cta": {
       "title": "Originals for Sale",
@@ -139,5 +198,68 @@
     "close": "Close",
     "previous": "Previous",
     "next": "Next"
+  },
+  "legal": {
+    "terms": {
+      "title": "Terms and conditions"
+    },
+    "privacy": {
+      "title": "Privacy policy"
+    },
+    "withdrawal": {
+      "title": "Withdrawal from the contract",
+      "short": "Withdrawal form"
+    },
+    "complaints": "Complaints",
+    "effectiveFrom": "In force from {date}",
+    "draft": "Draft: the seller's details are placeholders and the texts await review. The page goes live on klotilda.cz once everything is filled in.",
+    "print": "Print the form",
+    "archived": "An earlier version, in force from {date}.",
+    "current": "Current version",
+    "versions": "Earlier versions",
+    "czechOnly": "This version is available in Czech only."
+  },
+  "reviews": {
+    "title": "Reviews",
+    "description": "What customers who really bought from Klotilda say about it.",
+    "average": "{average, number} out of 5",
+    "count": "{count, plural, one {# review} other {# reviews}}",
+    "empty": "There are no reviews yet.",
+    "source": "Only customers who bought from us can write a review, through a link in the e-mail sent when their order is delivered. We publish positive and negative ones alike; we hide only reviews that are vulgar, insulting, spam or carry someone else's personal data.",
+    "stars": "{rating, number} out of 5 stars",
+    "bought": "Bought:",
+    "reply": "Klotilda's reply",
+    "otherLanguage": "Written in Czech",
+    "all": "All reviews",
+    "product": "Reviews of this piece",
+    "write": {
+      "title": "Write a review",
+      "intro": "Thank you for buying from us. How happy are you? Tell others how the piece looks in real life, how it arrived, anything that would help the next customer.",
+      "loading": "Loading…",
+      "pieces": "Your order",
+      "rating": "Rating",
+      "ratingOption": "{rating} out of 5",
+      "body": "Your review",
+      "bodyHint": "{min} to {max} characters",
+      "name": "Sign as",
+      "nameHint": "This is the name shown with the review.",
+      "consent": "I agree to the review being published with this name on klotilda.cz.",
+      "privacy": "How we handle your review",
+      "submit": "Send the review",
+      "sending": "Sending…",
+      "expires": "The link works until {date}.",
+      "thanksTitle": "Thank you for your review!",
+      "thanksBody": "It will show on the website once we have checked it.",
+      "toReviews": "Read the other reviews",
+      "invalid": "This review link is not valid or has expired. Write to us and we will send you a new one.",
+      "notDelivered": "The order can be reviewed once it has been delivered.",
+      "already": "You have already reviewed this order. Thank you!",
+      "loadError": "The link could not be loaded. Please try again in a moment.",
+      "error": "The review could not be sent. Please try again.",
+      "checkFields": "Please check the review text (at least {min} characters) and the name.",
+      "ratingMissing": "Please choose the number of stars."
+    },
+    "shopLink": "Customer reviews",
+    "back": "Shop"
   }
 }

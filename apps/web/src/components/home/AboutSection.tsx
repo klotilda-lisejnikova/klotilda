@@ -1,70 +1,68 @@
-"use client";
-
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import { getAboutTranslations } from "@/i18n/home";
 import FadeIn from "@/components/ui/FadeIn";
 import LichenMark from "@/components/ui/LichenMark";
+import SectionHeading from "@/components/ui/SectionHeading";
 
-export default function AboutSection() {
+interface Props {
+  photo: string;
+  /** Photos from the workshop, as many as the admin uploaded. */
+  workshopPhotos: string[];
+}
+
+export default function AboutSection({ photo, workshopPhotos }: Props) {
   const t = useTranslations("home");
   const about = getAboutTranslations(t);
 
   return (
-    <section
-      id="about"
-      className="relative z-10 scroll-mt-16 bg-[#fafaf8] pt-20 pb-24 md:py-36"
-      style={{
-        marginTop: "calc(-50svh - 4rem)",
-        boxShadow: "0 -26px 55px -18px rgba(38, 46, 32, 0.42)",
-      }}
-    >
-      <div className="mx-auto max-w-6xl px-4 md:px-8">
-        <div className="grid grid-cols-1 gap-16 lg:grid-cols-2 lg:gap-20">
-          <FadeIn direction="left" className="flex flex-col justify-center">
-            <h2 className="mb-8 font-serif text-4xl font-light tracking-[0.15em] text-stone-800 md:text-5xl">
-              {about.title}
-            </h2>
+    <section id="about" className="scroll-mt-16 bg-[#fafaf8] py-14 md:py-24">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 md:grid-cols-2 md:items-center md:gap-16 md:px-8 lg:gap-20">
+        <FadeIn>
+          <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md">
+            <Image
+              src={photo}
+              alt={about.photoAlt}
+              fill
+              className="object-cover"
+              sizes="(max-width: 768px) 100vw, 50vw"
+            />
+          </div>
+        </FadeIn>
 
-            <p className="leading-relaxed text-stone-600">{about.bio1}</p>
-            {/* The second paragraph is optional (empty in Czech for now). */}
-            {about.bio2 && (
-              <p className="mt-5 leading-relaxed text-stone-600">
-                {about.bio2}
+        <FadeIn delay={0.1}>
+          <SectionHeading title={about.title} />
+          <div className="mt-6 space-y-4 text-base leading-relaxed text-stone-700 md:text-lg">
+            {about.paragraphs.map((paragraph, index) => (
+              <p key={index} className="whitespace-pre-line">
+                {paragraph}
               </p>
-            )}
+            ))}
+          </div>
+          <p className="mt-6 flex items-center gap-3 font-serif text-2xl text-stone-800 italic">
+            <LichenMark className="text-moss h-9 w-auto" />
+            Klotilda
+          </p>
 
-            <div className="mt-10 flex flex-wrap gap-2">
-              {(["ceramics", "embroidery", "linocut"] as const).map((craft) => (
-                <span
-                  key={craft}
-                  className="border border-stone-300 px-4 py-1.5 text-[0.7rem] tracking-[0.25em] text-stone-500 uppercase"
+          {workshopPhotos.length > 0 && (
+            <div className="mt-8 grid grid-cols-2 gap-3">
+              {workshopPhotos.map((src) => (
+                <div
+                  key={src}
+                  className="relative aspect-square overflow-hidden rounded-md bg-stone-200"
                 >
-                  {about.crafts[craft]}
-                </span>
+                  <Image
+                    src={src}
+                    alt={about.workshopAlt}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 50vw, 25vw"
+                  />
+                </div>
               ))}
             </div>
-          </FadeIn>
-
-          <FadeIn direction="right" delay={0.15} className="relative">
-            <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md">
-              <Image
-                src="/images/klotilda_about.webp"
-                alt="Klotilda — ateliér"
-                fill
-                className="object-cover"
-                sizes="(max-width: 1024px) 100vw, 50vw"
-              />
-            </div>
-            <div
-              aria-hidden="true"
-              className="absolute -right-5 -bottom-5 hidden h-24 w-24 items-center justify-center rounded-md md:flex"
-              style={{ background: "#d4c4a8" }}
-            >
-              <LichenMark className="h-[62%] w-auto text-[#38322a]" />
-            </div>
-          </FadeIn>
-        </div>
+          )}
+        </FadeIn>
       </div>
     </section>
   );

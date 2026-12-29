@@ -1,13 +1,25 @@
 import { validateFields, ValidationError } from '@eleansphere/be-core';
 import type { ValidationIssue } from '@eleansphere/schema';
-import { customerFields, MAX_ITEM_QUANTITY, MAX_ORDER_LINES } from '@klotilda/domain';
+import { customerFields, MAX_ITEM_QUANTITY, MAX_ORDER_LINES, orderFields } from '@klotilda/domain';
 import type { CheckoutItem, CheckoutRequest } from '@klotilda/domain';
 
 const ITEMS_PATH = 'items';
+const TERMS_ACCEPTED = 'termsAccepted';
+const EMAIL_FIELD = 'customerEmail';
+/**
+ * One bare ASCII address, as a browser's e-mail field takes it. Mail transports read `,`, `;` and
+ * `<…>` as lists and display names, and fold invisible or full-width characters away, so anything
+ * else could reach a mailbox the limit per recipient counts as another.
+ */
+const SINGLE_ADDRESS = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+\.?$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
+
+/** The order's own rule for the terms version, which the shop sends rather than the server sets. */
+const { readOnly: _setByTheServer, ...termsVersionField } = orderFields.termsVersion;
+const TERMS_VERSION_FIELDS = { termsVersion: termsVersionField };
 
 function findItemIssues(items: unknown): ValidationIssue[] {
   if (!Array.isArray(items) || items.length === 0) {
@@ -33,6 +45,11 @@ function findItemIssues(items: unknown): ValidationIssue[] {
   });
 }
 
+function findAddressIssues(email: unknown): ValidationIssue[] {
+  if (typeof email !== 'string' || email === '' || SINGLE_ADDRESS.test(email)) return [];
+  return [{ path: EMAIL_FIELD, code: 'format', params: { format: 'email' } }];
+}
+
 /** The same product twice in the cart is one line with both quantities. */
 function mergeLines(items: CheckoutItem[]): CheckoutItem[] {
   const quantities = new Map<string, number>();
@@ -48,9 +65,15 @@ function mergeLines(items: CheckoutItem[]): CheckoutItem[] {
  */
 export function readCheckoutRequest(body: unknown): CheckoutRequest {
   const request = isRecord(body) ? body : {};
-  const issues = [
+  const issues: ValidationIssue[] = [
     ...validateFields(customerFields, request, { mode: 'create' }),
+    ...findAddressIssues(request[EMAIL_FIELD]),
     ...findItemIssues(request.items),
+    // The customer must have ticked the terms; nothing else counts as agreeing.
+    ...(request.termsAccepted === true
+      ? []
+      : [{ path: TERMS_ACCEPTED, code: 'required' as const, params: {} }]),
+    ...validateFields(TERMS_VERSION_FIELDS, request, { mode: 'patch' }),
   ];
   if (issues.length > 0) throw new ValidationError(issues);
 
@@ -58,6 +81,11 @@ export function readCheckoutRequest(body: unknown): CheckoutRequest {
     Object.keys(customerFields)
       .filter((name) => request[name] !== undefined)
       .map((name) => [name, request[name]])
-  ) as Omit<CheckoutRequest, 'items'>;
-  return { ...customer, items: mergeLines(request.items as CheckoutItem[]) };
+  ) as Omit<CheckoutRequest, 'items' | 'termsAccepted'>;
+  return {
+    ...customer,
+    items: mergeLines(request.items as CheckoutItem[]),
+    termsAccepted: true,
+    ...(typeof request.termsVersion === 'string' && { termsVersion: request.termsVersion }),
+  };
 }
