@@ -57,14 +57,14 @@ export default function CartDrawer() {
         }`}
       >
         <div className="flex items-center justify-between border-b border-stone-200 px-6 py-4">
-          <h2 className="font-serif text-lg font-light tracking-[0.12em] text-stone-800">
+          <h2 className="font-serif text-lg font-medium text-stone-800">
             {t("title")}
           </h2>
           <button
             type="button"
             onClick={() => setOpen(false)}
             aria-label={t("close")}
-            className="-m-2 p-2 text-stone-400 hover:text-stone-700"
+            className="-m-2 p-2 text-stone-600 hover:text-stone-700"
           >
             <svg
               className="h-5 w-5"
@@ -85,7 +85,7 @@ export default function CartDrawer() {
         <div className="flex-1 overflow-y-auto px-6 py-4">
           {items.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-              <p className="text-sm text-stone-400">{t("empty")}</p>
+              <p className="text-sm text-stone-600">{t("empty")}</p>
               <button
                 type="button"
                 onClick={() => setOpen(false)}
@@ -114,14 +114,14 @@ export default function CartDrawer() {
             <PausedNotice />
             {blocked && <p className="text-xs text-rose-600">{t("blocked")}</p>}
             {blocked || checking || paused ? (
-              <span className="block w-full bg-stone-300 py-3 text-center text-sm tracking-widest text-white uppercase">
+              <span className="block w-full bg-stone-300 py-3 text-center text-base font-medium text-white">
                 {checking ? t("checking") : t("checkout")}
               </span>
             ) : (
               <Link
                 href="/checkout"
                 onClick={() => setOpen(false)}
-                className="bg-moss hover:bg-moss-deep block w-full py-3 text-center text-sm tracking-widest text-[#fafaf8] uppercase transition-colors"
+                className="bg-moss hover:bg-moss-deep block w-full py-3 text-center text-base font-medium text-[#fafaf8] transition-colors"
               >
                 {t("checkout")}
               </Link>
@@ -138,10 +138,10 @@ export default function CartDrawer() {
         type="button"
         onClick={() => setOpen(true)}
         aria-label={t("title")}
-        className="hover:text-moss relative text-stone-600 transition-colors"
+        className="hover:text-moss-deep relative flex h-11 w-11 items-center justify-center text-stone-700 transition-colors"
       >
         <svg
-          className="h-5 w-5"
+          className="h-6 w-6"
           fill="none"
           stroke="currentColor"
           viewBox="0 0 24 24"
@@ -154,7 +154,7 @@ export default function CartDrawer() {
           />
         </svg>
         {count > 0 && (
-          <span className="bg-moss absolute -top-2 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] text-[#fafaf8] tabular-nums">
+          <span className="bg-moss absolute top-0.5 right-0 flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-xs text-[#fafaf8] tabular-nums">
             {count}
           </span>
         )}

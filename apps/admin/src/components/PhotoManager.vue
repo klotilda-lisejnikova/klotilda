@@ -30,7 +30,7 @@ const props = defineProps<{
   photos: FileDto[];
   /** One photo only (a gallery picture): a new one replaces it. */
   single?: boolean;
-  /** How the website crops the photos (3 : 4, upright, unless told otherwise). */
+  /** How the website crops the photos (4 : 5, upright, unless told otherwise). */
   cropHint?: string;
 }>();
 const emit = defineEmits<{ changed: [] }>();
@@ -252,7 +252,7 @@ function moveByArrow(index: number, direction: MoveDirection) {
         První fotka je hlavní. Pořadí změníte přetažením fotky nebo šipkami.
       </template>
       Fotky se před nahráním zmenší na web (delší strana 2048 px, WebP).
-      {{ cropHint ?? 'Na webu se zobrazují na výšku 3 : 4, fotka na šířku se po stranách ořízne.' }}
+      {{ cropHint ?? 'Na webu se zobrazují na výšku 4 : 5, fotka na šířku se po stranách ořízne.' }}
     </p>
   </div>
 </template>

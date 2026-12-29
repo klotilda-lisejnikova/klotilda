@@ -207,6 +207,7 @@ function photoChanged() {
         :ref-id="item.id"
         :photos="item.images"
         single
+        crop-hint="V galerii na webu se fotky střídají ve dvou výškách, takže se okraje mohou oříznout. Po kliknutí se ukáže celá fotka."
         @changed="photoChanged"
       />
       <p v-else class="text-sm text-muted">Fotku nahrajete, jakmile položku uložíte.</p>

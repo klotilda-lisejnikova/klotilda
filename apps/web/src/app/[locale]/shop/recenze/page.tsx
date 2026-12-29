@@ -34,11 +34,11 @@ export default async function ReviewsPage({ params }: Props) {
       <div className="mx-auto max-w-3xl px-4 pt-16 pb-24 md:px-8 md:pt-24 md:pb-32">
         <Link
           href="/shop"
-          className="hover:text-moss mb-8 inline-block text-[0.7rem] tracking-[0.25em] text-stone-400 uppercase transition-colors"
+          className="hover:text-moss mb-8 inline-block text-xs tracking-[0.12em] text-stone-600 uppercase transition-colors"
         >
           ← {t("back")}
         </Link>
-        <h1 className="font-serif text-3xl font-light tracking-[0.12em] text-stone-800 md:text-4xl">
+        <h1 className="font-serif text-3xl font-medium text-stone-800 md:text-4xl">
           {t("title")}
         </h1>
 
@@ -52,7 +52,7 @@ export default async function ReviewsPage({ params }: Props) {
             <span className="text-stone-800">
               {t("average", { average: page.averageRating })}
             </span>
-            <span className="text-sm text-stone-500">
+            <span className="text-sm text-stone-600">
               {t("count", { count: page.total })}
             </span>
           </div>
@@ -63,7 +63,7 @@ export default async function ReviewsPage({ params }: Props) {
         </p>
 
         {page.data.length === 0 ? (
-          <p className="mt-12 text-stone-500">{t("empty")}</p>
+          <p className="mt-12 text-stone-600">{t("empty")}</p>
         ) : (
           <div className="mt-12 space-y-5">
             {page.data.map((review) => (

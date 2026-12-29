@@ -28,9 +28,10 @@ export interface PlacedOrder {
   customerFirstName: string;
   customerLastName: string;
   customerEmail: string;
-  street: string;
-  city: string;
-  zip: string;
+  /** Where the parcel goes; an order picked up has none. */
+  street?: string | null;
+  city?: string | null;
+  zip?: string | null;
   shippingName: string;
   shippingKind: ShippingKind;
   shippingPrice: number;
@@ -80,9 +81,9 @@ const agreedTerms = ({ termsVersion }: PlacedOrder) =>
 const agreedTermsPath = ({ termsVersion }: PlacedOrder) =>
   termsVersion ? legalVersionPath('terms', termsVersion) : LEGAL_PATHS.terms;
 
-/** What the customer typed, as every e-mail repeats it. */
-const address = (order: PlacedOrder) =>
-  quoteCustomerText(`${order.street}, ${order.zip} ${order.city}`);
+/** What the customer typed, as every e-mail repeats it; empty for an order without an address. */
+const address = ({ street, city, zip }: PlacedOrder) =>
+  street ? quoteCustomerText(`${street}, ${zip} ${city}`) : '';
 const fullName = (order: PlacedOrder) =>
   quoteCustomerText(`${order.customerFirstName} ${order.customerLastName}`);
 
@@ -238,7 +239,7 @@ export function newOrderEmail(order: PlacedOrder, text: EmailText): EmailContent
         rows: [
           ['Zákazník', fullName(order)],
           ['E-mail', order.customerEmail],
-          ['Adresa', address(order)],
+          address(order) ? ['Adresa', address(order)] : ['Předání', order.shippingName],
           ['Variabilní symbol', order.variableSymbol],
           ['Platba', order.paymentName],
         ],

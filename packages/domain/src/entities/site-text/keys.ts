@@ -4,10 +4,12 @@
  * over its translation files and every other string stays there.
  */
 export const SITE_TEXT_KEYS = [
+  'home.hero.headline',
   'home.hero.subtitle',
   'home.about.title',
   'home.about.bio1',
   'home.about.bio2',
+  'home.about.bio3',
   'home.gallery.subtitle',
   'home.cta.title',
   'home.cta.subtitle',

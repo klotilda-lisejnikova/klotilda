@@ -3,7 +3,6 @@
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import type { Product } from "@/services";
-import { categoriesOf } from "@/lib/category";
 import CategoryFilter, {
   ALL_CATEGORIES,
   type CategoryChoice,
@@ -13,6 +12,8 @@ import ProductCard from "@/components/shop/ProductCard";
 const CATEGORY_PARAM = "category";
 /** The first row is on screen at once: its photos load first. */
 const EAGER_CARDS = 4;
+/** Matches the grid below: 2 columns, 3 from `lg`, 4 from `xl`. */
+const CARD_SIZES = "(min-width: 1280px) 270px, (min-width: 1024px) 33vw, 50vw";
 
 /** The chosen category, when the shop has something in it; otherwise every product. */
 function readCategory(
@@ -35,6 +36,12 @@ function selectCategory(category: CategoryChoice): void {
   window.history.replaceState(null, "", url);
 }
 
+/** What can be bought first; each part in the order the API lists it. */
+const soldOutLast = (products: Product[]) => [
+  ...products.filter((product) => product.stockCount > 0),
+  ...products.filter((product) => product.stockCount <= 0),
+];
+
 /** The filter and the grid for one chosen category. Renders on the server too. */
 export function CatalogView({
   products,
@@ -48,45 +55,39 @@ export function CatalogView({
   onSelect?: (category: CategoryChoice) => void;
 }) {
   const t = useTranslations("shop");
-  const shown =
+  const shown = soldOutLast(
     active === ALL_CATEGORIES
       ? products
-      : products.filter((p) => p.category?.slug === active);
+      : products.filter((p) => p.category?.slug === active),
+  );
 
   return (
     <>
       <CategoryFilter
-        categories={categoriesOf(products)}
+        products={products}
         active={active}
         locale={locale}
         onSelect={onSelect}
       />
 
-      <div className="mt-10">
+      <div className="mt-6 md:mt-8">
         {shown.length === 0 ? (
-          <p className="py-16 text-center text-sm text-stone-400">
+          <p className="py-16 text-center text-sm text-stone-600">
             {t("empty")}
           </p>
         ) : (
-          <>
-            <div className="mb-7 flex items-center gap-4">
-              <span className="shrink-0 text-[11px] tracking-[0.22em] text-stone-400 uppercase tabular-nums">
-                {t("productsCount", { count: shown.length })}
-              </span>
-              <div className="h-px flex-1 bg-stone-300/50" />
-            </div>
-
-            <div className="grid grid-cols-2 gap-x-4 gap-y-6 md:gap-x-5 md:gap-y-8 lg:grid-cols-3 xl:grid-cols-4">
-              {shown.map((product, index) => (
-                <ProductCard
-                  key={product.id}
-                  product={product}
-                  locale={locale}
-                  eager={index < EAGER_CARDS}
-                />
-              ))}
-            </div>
-          </>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-8 md:gap-x-5 md:gap-y-10 lg:grid-cols-3 xl:grid-cols-4">
+            {shown.map((product, index) => (
+              <ProductCard
+                key={product.id}
+                product={product}
+                locale={locale}
+                photoSizes={CARD_SIZES}
+                eager={index < EAGER_CARDS}
+                showCategory={active === ALL_CATEGORIES}
+              />
+            ))}
+          </div>
         )}
       </div>
     </>

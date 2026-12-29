@@ -6,6 +6,12 @@ export const productFields = {
   name_en: { type: 'STRING', maxLength: TITLE_MAX_LENGTH },
   description_cs: { type: 'TEXT' },
   description_en: { type: 'TEXT' },
+  /** Dimensions and material, a section of its own on the product's page; empty shows none. */
+  details_cs: { type: 'TEXT' },
+  details_en: { type: 'TEXT' },
+  /** How to look after the piece, the same way. */
+  care_cs: { type: 'TEXT' },
+  care_en: { type: 'TEXT' },
   /** CZK. */
   price: { type: 'FLOAT', required: true, min: 0 },
   /** A category still holding products can't be deleted. */

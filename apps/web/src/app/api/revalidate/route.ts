@@ -12,9 +12,10 @@ function sameSecret(given: string, expected: string): boolean {
 
 /**
  * `POST /api/revalidate` — the API calls it whenever the admin changes products, categories, the
- * gallery, the seller's details, the site's texts and photos or the shop's state, publishes a legal text or decides on a
- * review, and when an order moves the stock, so the cached pages are rebuilt on the next visit
- * instead of when their `revalidate` interval runs out. Guarded by `REVALIDATE_SECRET`.
+ * gallery, the seller's details, the shipping and payment methods, the site's texts and photos or
+ * the shop's state, publishes a legal text or decides on a review, and when an order moves the
+ * stock, so the cached pages are rebuilt on the next visit instead of when their `revalidate`
+ * interval runs out. Guarded by `REVALIDATE_SECRET`.
  */
 export async function POST(request: NextRequest) {
   const secret = process.env.REVALIDATE_SECRET;

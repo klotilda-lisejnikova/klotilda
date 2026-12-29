@@ -4,7 +4,9 @@
     "gallery": "Galerie",
     "shop": "E-shop",
     "contact": "Kontakt",
-    "menu": "Menu"
+    "menu": "Menu",
+    "language": "English",
+    "instagram": "Instagram"
   },
   "footer": {
     "copyright": "© {year} Klotilda. Všechna práva vyhrazena.",
@@ -31,8 +33,8 @@
   },
   "checkout": {
     "steps": {
-      "contact": "Kontakt",
       "shipping": "Doprava",
+      "contact": "Kontakt",
       "payment": "Platba",
       "summary": "Shrnutí"
     },
@@ -43,7 +45,10 @@
       "phone": "Telefon (volitelné)",
       "street": "Ulice a číslo popisné",
       "city": "Město",
-      "zip": "PSČ"
+      "zip": "PSČ",
+      "address": "Kam zásilku poslat",
+      "addressMissing": "Zvolená doprava teď doručuje na adresu. Doplňte ji prosím.",
+      "pickup": "Objednávku si vyzvednete osobně, adresu nepotřebujeme."
     },
     "shipping": {
       "free": "Zdarma",
@@ -59,7 +64,6 @@
       "none": "K vybrané dopravě teď nelze vybrat žádný způsob platby. Zkuste prosím jinou dopravu."
     },
     "summary": {
-      "items": "Položky",
       "shipping": "Doprava",
       "payment": "Platba",
       "total": "Celkem",
@@ -76,11 +80,24 @@
     "goToShop": "Přejít do e-shopu",
     "loading": "Zpracovávám objednávku…",
     "error": "Nastala chyba při vytváření objednávky. Zkuste to prosím znovu.",
-    "errorChanged": "Některé položky se mezitím změnily. Zkontroluj prosím košík a potvrď znovu.",
+    "errorChanged": "Některé položky se mezitím změnily. Zkontrolujte prosím košík a potvrďte znovu.",
     "cartChangedTitle": "Od přidání do košíku se něco změnilo:",
     "errorTermsChanged": "Obchodní podmínky se mezitím změnily. Přečtěte si prosím nové znění a potvrďte je znovu.",
     "errorTooMany": "Objednávek přišlo krátce po sobě příliš mnoho. Zkuste to prosím za hodinu.",
-    "errorShopClosed": "E-shop teď objednávky nepřijímá, objednávka se neodeslala. Zkuste to prosím později."
+    "errorShopClosed": "E-shop teď objednávky nepřijímá, objednávka se neodeslala. Zkuste to prosím později.",
+    "headings": {
+      "shipping": "Jak si to chcete převzít?",
+      "shippingHint": "Adresu budeme chtít jen tehdy, když ji doprava potřebuje.",
+      "contact": "Na koho se můžeme obrátit?",
+      "payment": "Jak chcete zaplatit?",
+      "summary": "Zkontrolujte objednávku"
+    },
+    "overview": {
+      "title": "Vaše objednávka",
+      "show": "Objednávka · {count, plural, one {# kus} few {# kusy} other {# kusů}}",
+      "items": "Zboží"
+    },
+    "backToShop": "Zpět do e-shopu"
   },
   "cart": {
     "title": "Košík",
@@ -108,7 +125,6 @@
     "paused": "Nové objednávky teď nepřijímáme.",
     "pausedBtn": "Teď neprodáváme",
     "description": "Originální ručně vyráběná díla",
-    "productsCount": "{count, plural, one {# položka} few {# položky} other {# položek}}",
     "filters": {
       "all": "Vše"
     },
@@ -121,27 +137,53 @@
     "addAnother": "Přidat další ({count} v košíku)",
     "addShort": "Do košíku",
     "addAnotherShort": "Přidat další",
-    "lastPiece": "Poslední kus",
     "lastPieceOriginal": "Originál · poslední kus",
-    "piecesInStock": "{count, plural, one {# kus} few {# kusy} other {# kusů}} skladem"
+    "piecesInStock": "{count, plural, one {Zbývá # kus} few {Zbývají # kusy} other {Zbývá # kusů}}",
+    "soldOutNote": "Už má nového majitele",
+    "promise": {
+      "handmade": "Ručně vyráběno v Praze",
+      "original": "Každý kus je originál",
+      "shipping": "Doprava: {methods}"
+    },
+    "sections": {
+      "details": "Rozměry a materiál",
+      "care": "Péče",
+      "delivery": "Doprava a platba",
+      "shipping": "Doprava",
+      "payment": "Platba",
+      "free": "zdarma"
+    },
+    "related": "Mohlo by se vám líbit",
+    "added": {
+      "title": "Přidáno do košíku",
+      "checkout": "K pokladně",
+      "close": "Zavřít"
+    }
   },
   "home": {
     "hero": {
-      "title": "Klotilda",
+      "headline": "Drobné radůstky ručně z Prahy, každá jen jednou",
       "subtitle": "Keramika · Výšivka · Linoryt",
-      "scroll": "Procházet"
+      "shop": "Do e-shopu",
+      "gallery": "Galerie"
+    },
+    "latest": {
+      "title": "Nově v e-shopu",
+      "all": "Celý e-shop"
     },
     "about": {
       "title": "O mně",
       "bio1": "Ahoj, jsem Klotilda a tvořím v Praze drobné radůstky, které si můžeš koupit na těchto stránkách. Tak směle do toho!",
-      "bio2": ""
+      "bio2": "",
+      "bio3": "",
+      "photoAlt": "Klotilda v ateliéru",
+      "workshopAlt": "Z dílny"
     },
     "gallery": {
       "title": "Galerie",
       "subtitle": "Výběr z posledních prací",
       "open": "Zvětšit",
-      "previous": "Předchozí práce",
-      "next": "Další práce"
+      "showAll": "Zobrazit celou galerii ({count})"
     },
     "cta": {
       "title": "Originály k prodeji",

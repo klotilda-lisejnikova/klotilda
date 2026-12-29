@@ -103,8 +103,8 @@ const drag = useDragReorder<GalleryRow>(move);
   </PageHeader>
 
   <p class="mb-6 max-w-2xl text-sm text-muted">
-    Galerie na úvodní stránce má dvě řady. Pořadí v řadě změníte přetažením fotky nebo šipkami, řadu
-    v detailu fotky.
+    Web ukazuje fotky jako mozaiku: nejdřív celou 1. řadu, za ní 2. řadu. Pořadí v řadě změníte
+    přetažením fotky nebo šipkami, řadu v detailu fotky.
   </p>
 
   <UAlert v-if="isError" title="Galerii se nepodařilo načíst." color="error" variant="soft" />

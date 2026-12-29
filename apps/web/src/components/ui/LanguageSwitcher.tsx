@@ -14,7 +14,14 @@ function useCurrentQuery(pathname: string): Record<string, string> {
 }
 
 /** The same page in the other language, its query kept (the review form's link, say). */
-export default function LanguageSwitcher() {
+export default function LanguageSwitcher({
+  label,
+  className = "text-xs font-medium tracking-widest text-stone-600 transition-colors hover:text-stone-900",
+}: {
+  /** The other language in words; its two letters without it. */
+  label?: string;
+  className?: string;
+}) {
   const locale = useLocale();
   const pathname = usePathname();
   const query = useCurrentQuery(pathname);
@@ -24,9 +31,10 @@ export default function LanguageSwitcher() {
     <Link
       href={{ pathname, query }}
       locale={nextLocale}
-      className="text-xs font-medium tracking-widest text-stone-500 transition-colors hover:text-stone-900"
+      hrefLang={nextLocale}
+      className={className}
     >
-      {locale === "cs" ? "EN" : "CZ"}
+      {label ?? (locale === "cs" ? "EN" : "CZ")}
     </Link>
   );
 }

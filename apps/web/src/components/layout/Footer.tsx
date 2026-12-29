@@ -51,7 +51,7 @@ export default async function Footer({ shop }: { shop: boolean }) {
       <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-5 md:px-8">
         {/* Brand + nav */}
         <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
-          <span className="font-serif text-sm tracking-[0.2em] text-stone-700">
+          <span className="font-serif text-lg font-semibold tracking-[0.14em] text-stone-700">
             KLOTILDA
           </span>
           <nav className="flex flex-wrap gap-x-5 gap-y-1">
@@ -59,7 +59,7 @@ export default async function Footer({ shop }: { shop: boolean }) {
               <Link
                 key={link.href}
                 href={link.href}
-                className="hover:text-moss text-xs tracking-wide text-stone-500 transition-colors"
+                className="hover:text-moss text-xs tracking-wide text-stone-600 transition-colors"
               >
                 {link.label}
               </Link>
@@ -69,7 +69,7 @@ export default async function Footer({ shop }: { shop: boolean }) {
 
         {/* The shop's legal pages and who sells (§ 435 of the Civil Code). */}
         {seller !== null && (
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-stone-100 pt-3 text-xs text-stone-500">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-stone-100 pt-3 text-xs text-stone-600">
             <nav
               className="flex flex-wrap gap-x-5 gap-y-1"
               aria-label={t("legal")}
@@ -84,20 +84,18 @@ export default async function Footer({ shop }: { shop: boolean }) {
                 </Link>
               ))}
             </nav>
-            <p className="text-stone-400">
+            <p className="text-stone-600">
               {t("seller")}: {seller}
             </p>
           </div>
         )}
 
         {/* Tagline + copyright */}
-        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-stone-100 pt-3 text-xs text-stone-400">
+        <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-stone-100 pt-3 text-xs text-stone-600">
           <p>{t("tagline")}</p>
           <p>
             {t("copyright", { year: currentYear() })}
-            <span className="ml-3 text-stone-300 tabular-nums">
-              {APP_VERSION}
-            </span>
+            <span className="ml-3 tabular-nums">{APP_VERSION}</span>
           </p>
         </div>
       </div>

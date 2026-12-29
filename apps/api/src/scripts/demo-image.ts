@@ -1,6 +1,6 @@
 import { crc32, deflateSync } from 'node:zlib';
 
-/** Portrait 3:4, like the photos the site crops to. */
+/** Portrait 3:4, as phones take them; the website crops it a little. */
 const WIDTH = 750;
 const HEIGHT = 1000;
 const CHANNELS = 3;

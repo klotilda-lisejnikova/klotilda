@@ -69,8 +69,9 @@ const cancelsAt = computed(() => {
   return unpaidOrderCancelsAt(order.value, cancelNoticeDays);
 });
 const trackingUrl = computed(() => order.value?.trackingUrl ?? undefined);
+/** Name and address for a parcel's label; nothing for an order picked up, which has no address. */
 const address = computed(() =>
-  order.value
+  order.value?.street
     ? `${order.value.customerFirstName} ${order.value.customerLastName}\n${order.value.street}\n${order.value.zip} ${order.value.city}`
     : ''
 );
@@ -251,6 +252,7 @@ async function copy(text: string, what: string) {
           <div class="flex items-center justify-between gap-2">
             <h2 class="font-semibold">Zákazník</h2>
             <UButton
+              v-if="address"
               icon="i-lucide-copy"
               label="Kopírovat adresu"
               color="neutral"
@@ -273,8 +275,10 @@ async function copy(text: string, what: string) {
             <dt class="text-muted">Telefon</dt>
             <dd>{{ order.customerPhone }}</dd>
           </template>
-          <dt class="text-muted">Adresa</dt>
-          <dd>{{ order.street }}, {{ order.zip }} {{ order.city }}</dd>
+          <template v-if="order.street">
+            <dt class="text-muted">Adresa</dt>
+            <dd>{{ order.street }}, {{ order.zip }} {{ order.city }}</dd>
+          </template>
           <template v-if="order.trackingNumber">
             <dt class="text-muted">Číslo zásilky</dt>
             <dd>

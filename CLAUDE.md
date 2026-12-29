@@ -21,12 +21,12 @@ originals sold one piece at a time, paid by bank transfer (QR Platba) or in cash
 Rebuilt as one monorepo on the new Eleansphere core in 2026-09; the four earlier repositories are
 archived in `projekty/_archiv/klotilda-legacy/`.
 
-| Package | What it holds |
-|---|---|
+| Package                                | What it holds                                                                                                                                                                   |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `packages/domain` (`@klotilda/domain`) | Entity definitions, DTO types, constants and the typed API clients. Shared by all three apps; ships TypeScript source, no build step. No Node or DOM APIs (enforced by ESLint). |
-| `apps/api` (`@klotilda/api`) | The REST API: `createCore` from `@eleansphere/be-core`, the checkout, e-mails, file authorization, migrations. |
-| `apps/web` (`@klotilda/web`) | The public website and shop, Next.js 15 (App Router, next-intl cs/en). Keeps its own ESLint and Prettier setup. |
-| `apps/admin` (`@klotilda/admin`) | The admin, Vue 3 + Vite + Nuxt UI: orders, products, the gallery. Czech only. |
+| `apps/api` (`@klotilda/api`)           | The REST API: `createCore` from `@eleansphere/be-core`, the checkout, e-mails, file authorization, migrations.                                                                  |
+| `apps/web` (`@klotilda/web`)           | The public website and shop, Next.js 15 (App Router, next-intl cs/en). Keeps its own ESLint and Prettier setup.                                                                 |
+| `apps/admin` (`@klotilda/admin`)       | The admin, Vue 3 + Vite + Nuxt UI: orders, products, the gallery. Czech only.                                                                                                   |
 
 The shared foundation lives in [`Eleansphere/core`](https://github.com/Eleansphere/core):
 `@eleansphere/schema`, `@eleansphere/be-core` and `@eleansphere/entity-core`.
@@ -54,14 +54,17 @@ the production table names (`Products`, …) — never rename them.
   shop shows only categories that hold something on offer.
 - Products and the gallery: auto CRUD. Anyone reads the **active** rows; the signed-in admin reads
   all and writes (`activeUnlessSignedIn`). Each row carries `images` (`File` rows, `role: 'image'`,
-  `refType` `Product` / `GalleryItem`); deleting a row deletes its photos.
+  `refType` `Product` / `GalleryItem`); deleting a row deletes its photos. A product's `details_*`
+  (dimensions and material) and `care_*` are optional sections of its page.
 - Orders: the admin lists, reads, PATCHes and deletes them; only `paymentStatus` and `orderStatus`
   are writable (everything else is `readOnly`). **An order is only ever created by
   `POST /api/checkout`** (`src/checkout/`), public and rate-limited: it takes the customer's
   details and `{ productId, quantity }` lines, charges the products' **own prices**, the
   price of the chosen **active** shipping method and the fee of the chosen **active** payment
   method that fits it (400 otherwise), and takes the stock down inside one transaction with the
-  product, shipping and payment method rows locked, so the last piece sells once.
+  product, shipping and payment method rows locked, so the last piece sells once. The address is
+  needed whole for a `delivery` method only (`src/checkout/delivery-address.ts`); an order picked up
+  stores none, and the e-mails and the admin leave it out.
   Whatever locks several products (the checkout, a cancellation's restock) takes them in id order
   through `lockProducts` (`src/catalogue/lock-products.ts`), so the two can't deadlock.
   It answers a random variable symbol and, for a bank transfer, the bank account and a QR Platba
@@ -150,8 +153,9 @@ the production table names (`Products`, …) — never rename them.
   Instagram, the site's title and description, the shop's description, the footer's tagline), Czech
   and optional English text (empty: the Czech one shows). Anyone reads them, the signed-in admin
   PATCHes them (`signedInEditingOnly`); seeded from the translation files by the
-  `2026-11-01-site-texts` and `2026-12-29-more-site-texts` migrations. The contact e-mail is the
-  address visitors write to, kept apart from the seller's, which the legal texts name.
+  `2026-11-01-site-texts`, `2026-12-29-more-site-texts` and `2026-12-29-home-texts` migrations. The
+  contact e-mail is the address visitors write to, kept apart from the seller's, which the legal
+  texts name.
 - Legal texts (`LegalDocumentVersion`, `/api/legal-documents`, `src/legal/`): versions of the terms,
   the privacy policy and the withdrawal form (`LEGAL_DOCUMENTS`), Czech and optional English text
   in the legal Markdown subset with `LEGAL_PLACEHOLDERS`. Auto CRUD only lists them, signed in; a
@@ -179,8 +183,8 @@ the production table names (`Products`, …) — never rename them.
   `GET /api/reviews/all/public` (published, newest first, `averageRating`, `?productId=`), which
   answers nothing that leads to the order or the customer. Plan:
   `features/2026-11-01-customer-reviews/`.
-- Files: any signed-in admin uploads (only product / gallery images, and the home page's
-  two photos: `refType` `SiteImage`, `refId` one of `SITE_IMAGE_KEYS`, no table of their own) and
+- Files: any signed-in admin uploads (only product / gallery images, and the home page's photos:
+  `refType` `SiteImage`, `refId` one of `SITE_IMAGE_KEYS`, no table of their own) and
   deletes any photo; photos are public, listing them takes a sign-in, so the website reads the
   home page's through `GET /api/site-images`. An anonymous upload is refused before its body is
   read (`storage.writeMiddleware`).
@@ -222,7 +226,9 @@ domain's `withSiteTexts`, which keeps the typed text literal for ICU), read thro
 (`lib/site-texts.ts`, tag `site-texts`, hourly), so every page render depends on the API like the
 gallery does: a failed read keeps the last good page. The checkout reads the shipping and payment
 methods live and offers only the payment methods that fit the chosen shipping; the terms name no
-prices of either (the checkout shows them, the order states the ones agreed). Photos go through
+prices of either (the checkout shows them, the order states the ones agreed). The shop's list names
+the shipping methods and a product page both kinds with their prices, from the cached page
+(`lib/offered-methods.ts`: none while the API has no such route). Photos go through
 `mediaUrl()` (relative `/api/files/:id` without a bucket). Reviews belong to the shop, not the
 site's menu: the shop page ends, above the footer, with the average, the newest three and a link to
 `/shop/recenze`, which lists the published ones, and a product page shows the ones naming that piece
@@ -234,10 +240,27 @@ token, and the analytics leave it out (`components/ui/SiteAnalytics.tsx`). The s
 without an API or its route the shop is hidden. `requireShop` sends the visitors of the shop, the
 checkout and the legal pages home while it is hidden; `ShopStatusProvider` hands the state to the
 client components, which offer no buying while it is paused (`PausedNotice` says why). The checkout
-itself decides (`SHOP_CLOSED`). The home page's two photos are the admin's (`listSiteImages`), else
-the files in `public/images`. The image optimizer takes only the API's host and
+itself decides (`SHOP_CLOSED`). The home page's large photo and the one beside "O mně" are the
+admin's (`listSiteImages`), else the files in `public/images`; the two from the workshop show only
+once uploaded. The image optimizer takes only the API's host and
 `NEXT_PUBLIC_MEDIA_URL` (the bucket's public URL, the API's `R2_PUBLIC_BASE_URL`), which a Vercel
 production build requires. `next.config.ts` sets the security headers of every page.
+
+The look: headings and names in Cormorant Garamond (`font-serif`), the rest in Geist, moss for what
+can be clicked, sections alternating flat white and paper. No text is lighter than `stone-600` on
+those backgrounds or smaller than `text-xs`. Czech pages keep one-letter prepositions with the next
+word (the domain's `bindOneLetterWords`, over every message in `src/i18n/request.ts` and over
+product texts in `lib/product-text.ts`). The home page: hero with the headline and the ways into the
+shop and the gallery, the four newest pieces on sale (`LatestSection`; `CtaSection` while the shop
+is hidden or has none), "O mně", the gallery as a mosaic (`.mosaic` in `globals.css`; row 1, then
+row 2), contact. The shop's list puts sold-out pieces last; a product page has the button right
+under the price, then the description, the sections (`ProductSections`) and other pieces on sale.
+Whatever adds to the cart sets the store's `lastAdded`, which `AddedToCart` announces with the way
+to the checkout.
+
+The checkout (`components/checkout/`, steps in `steps.ts`) asks for the shipping first, so the
+contact step asks for an address only for a delivery; the order with its total stands beside the
+steps (`OrderOverview`, a line that opens on a phone) until the summary, which lists it itself.
 
 Legal pages — `/obchodni-podminky` (terms, complaints under `#reklamace`), `/ochrana-osobnich-udaju`,
 `/odstoupeni-od-smlouvy` (the model withdrawal form, printable) — same path in both languages,
@@ -321,10 +344,9 @@ Branches: `main` = production, `dev` = test.
   Both run with `NODE_ENV=production`, so each needs `TRUST_PROXY=1` and a `JWT_SECRET` of at
   least 32 characters before it takes a build that checks them, or the API won't start.
 
-  After a change to the catalogue, the gallery, the stock, the seller, the shop's state, the site's
-  texts and photos or a
-  published legal text the API calls the web's `POST /api/revalidate` (`WEB_REVALIDATE_URL`,
-  `WEB_REVALIDATE_SECRET` = the web's `REVALIDATE_SECRET`), so admin edits show at once; set for
+  After a change to the catalogue, the gallery, the stock, the seller, the shipping and payment
+  methods, the shop's state, the site's texts and photos or a published legal text the API calls
+  the web's `POST /api/revalidate` (`WEB_REVALIDATE_URL`, `WEB_REVALIDATE_SECRET` = the web's `REVALIDATE_SECRET`), so admin edits show at once; set for
   `test` / the `dev` branch, not yet for production — set it there before the shop goes live:
   without it the shop's pages regenerate only hourly. `SITE_URL` (linked from e-mails) is
   `https://test.klotilda.cz` on `test`.
@@ -333,6 +355,7 @@ Branches: `main` = production, `dev` = test.
   (the placeholder in `tooling/user.npmrc`; never name the token in a `RUN` line). Migrations run
   on start. In Railway a live source change applies to every environment — stage it per
   environment.
+
 - Web: Vercel project `klotilda-frontend`, root `apps/web` — `klotilda.cz` / `www.klotilda.cz`
   from `main`, `test.klotilda.cz` from `dev`. Preview variables scoped to the `dev` branch point
   it at the test API. Each environment's shop is opened in its admin (E-shop). A production build

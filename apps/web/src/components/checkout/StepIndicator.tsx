@@ -1,65 +1,26 @@
 import { useTranslations } from "next-intl";
+import { CHECKOUT_STEPS, type CheckoutStep } from "./steps";
 
-const STEPS = ["contact", "shipping", "payment", "summary"] as const;
-
-interface Props {
-  current: number;
-}
-
-export default function StepIndicator({ current }: Props) {
+/** Where the customer is: a bar per step, each with its name. */
+export default function StepIndicator({ current }: { current: CheckoutStep }) {
   const t = useTranslations("checkout.steps");
+  const reached = CHECKOUT_STEPS.indexOf(current);
 
   return (
-    <ol className="flex items-center gap-0">
-      {STEPS.map((step, i) => {
-        const done = i < current;
-        const active = i === current;
-        return (
-          <li key={step} className="flex items-center">
-            <div className="flex flex-col items-center gap-1">
-              <div
-                className={`flex h-7 w-7 items-center justify-center rounded-full text-xs transition-colors ${
-                  done
-                    ? "bg-moss text-[#fafaf8]"
-                    : active
-                      ? "border-moss text-moss border-2"
-                      : "border border-stone-300 text-stone-400"
-                }`}
-              >
-                {done ? (
-                  <svg
-                    className="h-3.5 w-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    viewBox="0 0 24 24"
-                  >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      strokeWidth={2.5}
-                      d="M5 13l4 4L19 7"
-                    />
-                  </svg>
-                ) : (
-                  i + 1
-                )}
-              </div>
-              <span
-                className={`hidden text-[10px] tracking-wide sm:block ${
-                  active ? "text-stone-800" : "text-stone-400"
-                }`}
-              >
-                {t(step)}
-              </span>
-            </div>
-            {i < STEPS.length - 1 && (
-              <div
-                className={`mx-2 h-px w-8 sm:w-16 ${done ? "bg-moss" : "bg-stone-200"}`}
-              />
-            )}
-          </li>
-        );
-      })}
+    <ol className="grid grid-cols-4 gap-1.5 text-center text-xs md:text-sm">
+      {CHECKOUT_STEPS.map((step, index) => (
+        <li
+          key={step}
+          aria-current={step === current ? "step" : undefined}
+          className="text-stone-600 aria-[current=step]:font-semibold aria-[current=step]:text-stone-900"
+        >
+          <span
+            aria-hidden="true"
+            className={`mb-2 block h-1 ${index <= reached ? "bg-moss" : "bg-[#ddd3c2]"}`}
+          />
+          {t(step)}
+        </li>
+      ))}
     </ol>
   );
 }

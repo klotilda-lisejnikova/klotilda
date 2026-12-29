@@ -6,9 +6,14 @@ import { Link } from "@/i18n/navigation";
 import { getProduct, listAllProducts, type Product } from "@/services";
 import { loadStaticData } from "@/lib/static-data";
 import { categoryName } from "@/lib/category";
+import { loadPaymentMethods, loadShippingMethods } from "@/lib/offered-methods";
+import { productText } from "@/lib/product-text";
+import { relatedProducts } from "@/lib/related-products";
 import { loadOptionalReviews } from "@/lib/reviews";
 import ReviewCard from "@/components/reviews/ReviewCard";
 import ProductGallery from "@/components/shop/ProductGallery";
+import ProductSections from "@/components/shop/ProductSections";
+import ProductStrip from "@/components/shop/ProductStrip";
 import ProductPurchase from "@/components/shop/ProductPurchase";
 
 /**
@@ -49,9 +54,7 @@ interface Props {
 export async function generateMetadata({ params }: Props) {
   const { locale, id } = await params;
   const product = await loadProduct(id);
-  const name =
-    locale === "en" && product.name_en ? product.name_en : product.name_cs;
-  return { title: name };
+  return { title: productText(product, "name", locale) };
 }
 
 export default async function ProductDetailPage({ params }: Props) {
@@ -61,21 +64,28 @@ export default async function ProductDetailPage({ params }: Props) {
   const tReviews = await getTranslations({ locale, namespace: "reviews" });
 
   const product = await loadProduct(id);
-  const reviews = await loadOptionalReviews("ProductPage", { productId: id });
+  const [reviews, products, shippingMethods, paymentMethods] =
+    await Promise.all([
+      loadOptionalReviews("ProductPage", { productId: id }),
+      loadStaticData("ProductPage", listAllProducts, []),
+      loadShippingMethods("ProductPage"),
+      loadPaymentMethods("ProductPage"),
+    ]);
 
-  const name =
-    locale === "en" && product.name_en ? product.name_en : product.name_cs;
-  const description =
-    locale === "en" && product.description_en
-      ? product.description_en
-      : product.description_cs;
+  const name = productText(product, "name", locale);
+  const description = productText(product, "description", locale);
+  const related = relatedProducts(product, products);
 
   return (
-    <section className="mx-auto max-w-5xl px-4 py-12 sm:px-6 md:py-16 lg:px-8">
+    <section className="mx-auto max-w-6xl px-4 pt-6 pb-16 md:px-8 md:pt-10 md:pb-24">
       {/* Back */}
       <Link
-        href="/shop"
-        className="hover:text-moss mb-10 inline-flex items-center gap-1.5 text-[0.7rem] tracking-[0.25em] text-stone-400 uppercase transition-colors"
+        href={
+          product.category
+            ? { pathname: "/shop", query: { category: product.category.slug } }
+            : "/shop"
+        }
+        className="hover:text-moss mb-4 inline-flex min-h-11 items-center gap-1.5 text-sm text-stone-700 transition-colors md:mb-6"
       >
         <svg
           className="h-3.5 w-3.5"
@@ -91,38 +101,35 @@ export default async function ProductDetailPage({ params }: Props) {
           />
         </svg>
         {t("title")}
+        {product.category && ` · ${categoryName(product.category, locale)}`}
       </Link>
 
-      <div className="grid gap-10 md:grid-cols-2 md:gap-16">
+      <div className="grid gap-6 md:grid-cols-2 md:gap-14">
         <ProductGallery images={product.images} alt={name} />
 
         {/* Info */}
-        <div className="flex flex-col">
-          {product.category && (
-            <span className="mb-5 self-start border border-stone-300 px-3 py-1 text-[0.65rem] tracking-[0.25em] text-stone-500 uppercase">
-              {categoryName(product.category, locale)}
-            </span>
-          )}
-
-          {/* Name — the serif of the home page's headings */}
-          <h1 className="font-serif text-3xl leading-snug font-light tracking-[0.06em] text-stone-800 sm:text-4xl">
+        <div className="min-w-0 wrap-anywhere">
+          <h1 className="font-serif text-4xl leading-[1.05] font-medium text-stone-800 md:text-5xl">
             {name}
           </h1>
-
-          <ProductPurchase product={product}>
-            {description && (
-              <p className="mb-10 leading-relaxed text-stone-600">
-                {description}
-              </p>
-            )}
-          </ProductPurchase>
+          <ProductPurchase product={product} />
+          {description && (
+            <p className="mt-7 leading-relaxed whitespace-pre-line text-stone-700">
+              {description}
+            </p>
+          )}
+          <ProductSections
+            product={product}
+            shippingMethods={shippingMethods}
+            paymentMethods={paymentMethods}
+          />
         </div>
       </div>
 
       {/* Reviews of orders that held this very piece; other pieces' reviews would mislead. */}
       {reviews.data.length > 0 && (
         <div className="mt-16 border-t border-stone-200 pt-12">
-          <h2 className="font-serif text-2xl font-light tracking-[0.08em] text-stone-800">
+          <h2 className="font-serif text-2xl font-medium text-stone-800">
             {tReviews("product")}
           </h2>
           <div className="mt-6 space-y-5">
@@ -130,6 +137,15 @@ export default async function ProductDetailPage({ params }: Props) {
               <ReviewCard key={review.id} review={review} showItems={false} />
             ))}
           </div>
+        </div>
+      )}
+
+      {related.length > 0 && (
+        <div className="mt-16 border-t border-stone-200 pt-12">
+          <h2 className="mb-6 font-serif text-3xl font-medium text-stone-800">
+            {t("related")}
+          </h2>
+          <ProductStrip products={related} locale={locale} />
         </div>
       )}
     </section>

@@ -47,10 +47,10 @@ export default async function LegalPage({
   return (
     <section className="bg-paper print:bg-white">
       <div className="mx-auto max-w-3xl px-4 pt-16 pb-24 md:px-8 md:pt-24 md:pb-32">
-        <h1 className="font-serif text-3xl font-light tracking-[0.12em] text-stone-800 md:text-4xl">
+        <h1 className="font-serif text-3xl font-medium text-stone-800 md:text-4xl">
           {t(`${kind}.title`)}
         </h1>
-        <p className="mt-3 text-xs tracking-widest text-stone-500">
+        <p className="mt-3 text-xs tracking-widest text-stone-600">
           {t("effectiveFrom", { date: formatCzechDate(shown.effectiveFrom) })}
         </p>
 
@@ -79,7 +79,7 @@ export default async function LegalPage({
         )}
 
         {czechOnly && (
-          <p className="mt-8 text-sm text-stone-500" role="note">
+          <p className="mt-8 text-sm text-stone-600" role="note">
             {t("czechOnly")}
           </p>
         )}
@@ -96,7 +96,7 @@ export default async function LegalPage({
 
         {listed.length > 0 && (
           <nav
-            className="mt-16 border-t border-stone-200 pt-6 text-sm text-stone-500 print:hidden"
+            className="mt-16 border-t border-stone-200 pt-6 text-sm text-stone-600 print:hidden"
             aria-label={t("versions")}
           >
             <h2 className="mb-2 text-xs tracking-widest uppercase">

@@ -14,7 +14,7 @@ export default function ShopReviews({ page }: { page: PublicReviewsPage }) {
 
   return (
     <div className="mt-20 border-t border-stone-200 pt-12 md:mt-28">
-      <h2 className="font-serif text-2xl font-light tracking-[0.08em] text-stone-800 md:text-3xl">
+      <h2 className="font-serif text-2xl font-medium text-stone-800 md:text-3xl">
         {t("shopLink")}
       </h2>
       <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-stone-600">

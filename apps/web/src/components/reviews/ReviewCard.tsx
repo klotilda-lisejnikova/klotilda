@@ -30,7 +30,7 @@ export default function ReviewCard({
         </span>
         <time
           dateTime={review.createdAt}
-          className="ml-auto text-xs tracking-wide text-stone-500"
+          className="ml-auto text-xs tracking-wide text-stone-600"
         >
           {format.dateTime(new Date(review.createdAt), { dateStyle: "long" })}
         </time>
@@ -43,18 +43,18 @@ export default function ReviewCard({
         {review.body}
       </p>
       {review.locale !== locale && (
-        <p className="mt-2 text-xs text-stone-500">{t("otherLanguage")}</p>
+        <p className="mt-2 text-xs text-stone-600">{t("otherLanguage")}</p>
       )}
 
       {showItems && review.items.length > 0 && (
-        <p className="mt-4 text-xs text-stone-500">
+        <p className="mt-4 text-xs text-stone-600">
           {t("bought")} {review.items.map((item) => item.name).join(", ")}
         </p>
       )}
 
       {review.reply && (
         <div className="border-moss/40 mt-5 border-l-2 pl-4">
-          <p className="text-[0.65rem] tracking-[0.2em] text-stone-500 uppercase">
+          <p className="text-xs tracking-[0.12em] text-stone-600 uppercase">
             {t("reply")}
           </p>
           <p className="mt-1 text-sm leading-relaxed whitespace-pre-line text-stone-700">

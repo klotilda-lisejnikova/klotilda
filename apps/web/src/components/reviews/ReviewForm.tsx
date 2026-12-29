@@ -108,7 +108,7 @@ function Thanks() {
   const t = useTranslations("reviews.write");
   return (
     <div className="mt-8" role="status">
-      <h2 className="font-serif text-2xl font-light tracking-[0.08em] text-stone-800">
+      <h2 className="font-serif text-2xl font-medium text-stone-800">
         {t("thanksTitle")}
       </h2>
       <p className="mt-3 text-stone-700">{t("thanksBody")}</p>
@@ -184,7 +184,7 @@ function WriteForm({
       <p className="leading-relaxed text-stone-700">{t("intro")}</p>
 
       <div>
-        <p className="text-[0.7rem] tracking-[0.2em] text-stone-500 uppercase">
+        <p className="text-xs tracking-[0.12em] text-stone-600 uppercase">
           {t("pieces")}
         </p>
         <ul className="mt-2 list-inside list-disc text-stone-800">
@@ -232,7 +232,7 @@ function WriteForm({
           onChange={(event) => setBody(event.target.value)}
           className="focus:border-moss mt-2 block w-full border border-stone-300 bg-white px-3 py-2 text-stone-800 outline-none"
         />
-        <span className="mt-1 block text-xs text-stone-500">
+        <span className="mt-1 block text-xs text-stone-600">
           {t("bodyHint", {
             min: REVIEW_BODY_MIN_LENGTH,
             max: REVIEW_BODY_MAX_LENGTH,
@@ -249,7 +249,7 @@ function WriteForm({
           onChange={(event) => setAuthorName(event.target.value)}
           className="focus:border-moss mt-2 block w-full border border-stone-300 bg-white px-3 py-2 text-stone-800 outline-none"
         />
-        <span className="mt-1 block text-xs text-stone-500">
+        <span className="mt-1 block text-xs text-stone-600">
           {t("nameHint")}
         </span>
       </label>
@@ -285,11 +285,11 @@ function WriteForm({
         <button
           type="submit"
           disabled={sending}
-          className="border border-stone-700 px-8 py-3 text-[0.7rem] tracking-[0.3em] text-stone-700 uppercase transition-all hover:border-moss hover:bg-moss hover:text-[#fafaf8] disabled:opacity-50"
+          className="hover:border-moss hover:bg-moss border border-stone-700 px-8 py-3 text-xs tracking-[0.12em] text-stone-700 uppercase transition-all hover:text-[#fafaf8] disabled:opacity-50"
         >
           {sending ? t("sending") : t("submit")}
         </button>
-        <span className="text-xs text-stone-500">
+        <span className="text-xs text-stone-600">
           {t("expires", {
             date: format.dateTime(new Date(invitation.expiresAt), {
               dateStyle: "long",

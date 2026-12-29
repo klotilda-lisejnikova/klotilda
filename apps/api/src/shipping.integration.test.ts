@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { bearer, startTestApp } from './test-support/test-app';
 import type { TestApp } from './test-support/test-app';
 
@@ -145,6 +145,48 @@ describe('Shipping methods', () => {
     expect(shipped.status).toBe(409);
     expect(shipped.body.message).toContain('nejde');
     expect((await act('ready-for-pickup')).body.orderStatus).toBe('ready');
+  });
+
+  it('takes the address for a delivery only, and then all of it', async () => {
+    const product = await app
+      .api()
+      .post('/api/products')
+      .set(asAdmin())
+      .send({ name_cs: 'Talíř', price: 300, stockCount: 5 });
+    const { street, city, zip, ...withoutAddress } = CUSTOMER;
+    const order = (details: object) =>
+      app
+        .api()
+        .post('/api/checkout')
+        .send({ ...details, items: [{ productId: product.body.id, quantity: 1 }] });
+    const stored = async (id: string) =>
+      (await app.api().get(`/api/orders/${id}`).set(asAdmin())).body;
+
+    const nowhere = await order({ ...withoutAddress, shippingMethod: 'zasilkovna' });
+    expect(nowhere.status).toBe(400);
+    const incomplete = { ...withoutAddress, street, city, shippingMethod: 'zasilkovna' };
+    expect((await order(incomplete)).status).toBe(400);
+    expect((await order({ ...incomplete, zip: ' ' })).status).toBe(400);
+    const { body: untouched } = await app.api().get(`/api/products/${product.body.id}`);
+    expect(untouched.stockCount).toBe(5);
+
+    const pickedUp = await order({ ...withoutAddress, shippingMethod: 'osobni_odber' });
+    expect(pickedUp.status).toBe(201);
+    expect(await stored(pickedUp.body.orderId)).toMatchObject({
+      street: null,
+      city: null,
+      zip: null,
+    });
+    const toArtist = () =>
+      app.outbox.sent.filter((email) => email.subject.includes(pickedUp.body.variableSymbol));
+    await vi.waitFor(() =>
+      expect(toArtist().some(({ text }) => text?.includes('Předání'))).toBe(true)
+    );
+    for (const { text } of toArtist()) expect(text).not.toMatch(/null|Adresa/);
+    const sentAnyway = await order({ ...CUSTOMER, shippingMethod: 'osobni_odber' });
+    expect((await stored(sentAnyway.body.orderId)).street).toBeNull();
+    const delivered = await order({ ...CUSTOMER, shippingMethod: 'zasilkovna' });
+    expect(await stored(delivered.body.orderId)).toMatchObject({ street, city, zip });
   });
 
   it('reorders all methods at once, and only all of them', async () => {
