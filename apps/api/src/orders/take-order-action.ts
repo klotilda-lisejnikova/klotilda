@@ -144,8 +144,8 @@ export async function applyOrderAction(
 }
 
 /** Notes how the step's e-mail went on its history line, keeping lines written meanwhile. */
-async function noteEmailOutcome(
-  { registry, sequelize }: OrderActionContext,
+export async function noteEmailOutcome(
+  { registry, sequelize }: Pick<OrderActionContext, 'registry' | 'sequelize'>,
   orderId: string,
   event: OrderEvent
 ): Promise<Order | undefined> {

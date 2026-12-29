@@ -103,6 +103,38 @@ describe('Checkout', () => {
     expect(sent).toEqual(expect.arrayContaining([CUSTOMER.customerEmail, ARTIST_EMAIL]));
   });
 
+  it('keeps what happened to the order while its confirmation was going out', async () => {
+    const bowl = await createProduct({});
+    const send = app.outbox.send.bind(app.outbox);
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    app.outbox.send = async (email) => {
+      await held;
+      await send(email);
+    };
+    try {
+      const placed = await checkout({ items: [{ productId: bowl.id, quantity: 1 }] });
+      const order = `/api/orders/${placed.body.orderId}`;
+      const paid = await app
+        .api()
+        .post(`${order}/actions/mark-paid`)
+        .set('Authorization', bearer(token))
+        .send({ notify: false });
+      expect(paid.status).toBe(200);
+      release();
+
+      const history = async (): Promise<{ type: string; email?: string }[]> => {
+        const response = await app.api().get(order).set('Authorization', bearer(token));
+        return JSON.parse(response.body.history);
+      };
+      await expect.poll(async () => (await history())[0].email).toBe('sent');
+      expect((await history()).map((line) => line.type)).toEqual(['placed', 'mark-paid']);
+    } finally {
+      release();
+      app.outbox.send = send;
+    }
+  });
+
   it('sells the last piece only once, even to two customers at the same moment', async () => {
     const original = await createProduct({ stockCount: 1 });
     const answers = await Promise.all([
