@@ -34,6 +34,8 @@ import { CheckoutData, INITIAL_CHECKOUT } from "@/components/checkout/types";
 
 /** The API refuses an order whose lines no longer match the shop (sold out, gone, bad quantity). */
 const CART_OUT_OF_DATE = [400, 409];
+/** Too many orders from this browser's address or to this e-mail. */
+const TOO_MANY_REQUESTS = 429;
 /** The last step lists every line itself. */
 const SUMMARY_STEP = 3;
 const SHIPPING_STEP = 1;
@@ -198,6 +200,8 @@ export default function CheckoutPage() {
     } catch (err) {
       if (err instanceof ApiError && err.status === TERMS_CHANGED) {
         await termsChanged();
+      } else if (err instanceof ApiError && err.status === TOO_MANY_REQUESTS) {
+        setError("tooMany");
       } else if (
         err instanceof ApiError &&
         CART_OUT_OF_DATE.includes(err.status)

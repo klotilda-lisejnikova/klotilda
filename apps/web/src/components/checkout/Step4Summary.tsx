@@ -12,13 +12,14 @@ import { CheckoutData } from "./types";
 
 /**
  * `cartChanged`: the shop refused the lines as they were; `termsChanged`: new terms were published
- * meanwhile; `failed`: anything else.
+ * meanwhile; `tooMany`: the rate limit; `failed`: anything else.
  */
-export type SubmitError = "cartChanged" | "termsChanged" | "failed";
+export type SubmitError = "cartChanged" | "termsChanged" | "tooMany" | "failed";
 
 const ERROR_MESSAGES = {
   cartChanged: "errorChanged",
   termsChanged: "errorTermsChanged",
+  tooMany: "errorTooMany",
   failed: "error",
 } as const;
 

@@ -78,7 +78,8 @@
     "error": "Nastala chyba při vytváření objednávky. Zkuste to prosím znovu.",
     "errorChanged": "Některé položky se mezitím změnily. Zkontroluj prosím košík a potvrď znovu.",
     "cartChangedTitle": "Od přidání do košíku se něco změnilo:",
-    "errorTermsChanged": "Obchodní podmínky se mezitím změnily. Přečtěte si prosím nové znění a potvrďte je znovu."
+    "errorTermsChanged": "Obchodní podmínky se mezitím změnily. Přečtěte si prosím nové znění a potvrďte je znovu.",
+    "errorTooMany": "Objednávek přišlo krátce po sobě příliš mnoho. Zkuste to prosím za hodinu."
   },
   "cart": {
     "title": "Košík",

@@ -1,9 +1,10 @@
 import { createInterface } from 'node:readline';
 import bcrypt from 'bcrypt';
-import { createSequelize, generateId } from '@eleansphere/be-core';
+import { createSequelize, generateId, normalizeEmail } from '@eleansphere/be-core';
 import type { Sequelize } from '@eleansphere/be-core';
 import { validateFields } from '@eleansphere/schema';
 import { adminUserEntity } from '@klotilda/domain';
+import { PASSWORD_HASH_ROUNDS } from '../auth/password-hashing';
 import { loadEnvFile, requireVariable } from '../env';
 
 /**
@@ -13,14 +14,14 @@ import { loadEnvFile, requireVariable } from '../env';
  *   pnpm --filter @klotilda/api seed:admin -- --list        who can sign in
  *   pnpm --filter @klotilda/api seed:admin -- --remove <e-mail>
  *
- * The e-mail comes from SEED_ADMIN_EMAIL. The password from SEED_ADMIN_PASSWORD, or — better, so
- * it stays out of the shell history — typed at the prompt, not echoed.
+ * The e-mail comes from SEED_ADMIN_EMAIL. The password, as long as the account fields require,
+ * from SEED_ADMIN_PASSWORD, or — better, so it stays out of the shell history — typed at the
+ * prompt, not echoed.
  *
  * It touches only the admin table: no migrations run, so it's safe against any environment,
  * whatever version of the API runs there. Before writing it shows the database and asks.
  */
 
-const BCRYPT_ROUNDS = 10;
 const TABLE = `"${adminUserEntity.config.name}s"`;
 const YES = /^(a|ano|y|yes)$/i;
 
@@ -64,7 +65,7 @@ async function listAdmins(database: Sequelize): Promise<string[]> {
 }
 
 async function setAdmin(database: Sequelize, databaseUrl: string): Promise<void> {
-  const email = requireVariable(process.env, 'SEED_ADMIN_EMAIL').trim();
+  const email = normalizeEmail(requireVariable(process.env, 'SEED_ADMIN_EMAIL'));
   const fromEnv = process.env.SEED_ADMIN_PASSWORD;
   // Said out loud: a password in apps/api/.env is used without asking.
   if (fromEnv) console.info('Heslo: z proměnné SEED_ADMIN_PASSWORD (apps/api/.env nebo shell).');
@@ -76,22 +77,22 @@ async function setAdmin(database: Sequelize, databaseUrl: string): Promise<void>
   );
   if (issues.length > 0) throw new Error(`Neplatný účet: ${JSON.stringify(issues)}`);
 
-  const exists = (await listAdmins(database)).includes(email);
+  const exists = (await listAdmins(database)).some((stored) => normalizeEmail(stored) === email);
   await confirm(
     exists ? `Účet ${email} existuje: nastaví se mu nové heslo.` : `Vytvoří se účet ${email}.`,
     databaseUrl
   );
-  const hash = await bcrypt.hash(password, BCRYPT_ROUNDS);
+  const hash = await bcrypt.hash(password, PASSWORD_HASH_ROUNDS);
   if (exists) {
     await database.query(
-      `UPDATE ${TABLE} SET password = $hash, "updatedAt" = now() WHERE email = $email`,
+      `UPDATE ${TABLE} SET password = $hash, "updatedAt" = now() WHERE lower(email) = $email`,
       {
         bind: { hash, email },
       }
     );
     // Sessions signed in with the old password end.
     await database.query(
-      `DELETE FROM "RefreshTokens" WHERE "userId" IN (SELECT id FROM ${TABLE} WHERE email = $email)`,
+      `DELETE FROM "RefreshTokens" WHERE "userId" IN (SELECT id FROM ${TABLE} WHERE lower(email) = $email)`,
       { bind: { email } }
     );
     console.info(`Nové heslo nastaveno: ${email}`);
@@ -107,11 +108,16 @@ async function setAdmin(database: Sequelize, databaseUrl: string): Promise<void>
 async function removeAdmin(database: Sequelize, databaseUrl: string, email: string | undefined) {
   if (!email) throw new Error('Chybí e-mail: seed:admin -- --remove <e-mail>');
   const admins = await listAdmins(database);
-  if (!admins.includes(email)) throw new Error(`Účet ${email} neexistuje.`);
+  const wanted = normalizeEmail(email);
+  if (!admins.some((stored) => normalizeEmail(stored) === wanted)) {
+    throw new Error(`Účet ${email} neexistuje.`);
+  }
   if (admins.length === 1) throw new Error('Tohle je poslední účet — nejdřív vytvořte nový.');
   await confirm(`Smaže se účet ${email} (a jeho přihlášení).`, databaseUrl);
   // Its refresh tokens go with it (ON DELETE CASCADE).
-  await database.query(`DELETE FROM ${TABLE} WHERE email = $email`, { bind: { email } });
+  await database.query(`DELETE FROM ${TABLE} WHERE lower(email) = $email`, {
+    bind: { email: wanted },
+  });
   console.info(`Účet smazán: ${email}`);
 }
 

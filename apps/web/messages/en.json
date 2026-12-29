@@ -78,7 +78,8 @@
     "error": "Something went wrong. Please try again.",
     "errorChanged": "Some items changed in the meantime. Please check your cart and confirm again.",
     "cartChangedTitle": "Something changed since these went into your cart:",
-    "errorTermsChanged": "The terms and conditions have changed in the meantime. Please read the new version and accept it again."
+    "errorTermsChanged": "The terms and conditions have changed in the meantime. Please read the new version and accept it again.",
+    "errorTooMany": "Too many orders arrived in a short time. Please try again in an hour."
   },
   "cart": {
     "title": "Cart",

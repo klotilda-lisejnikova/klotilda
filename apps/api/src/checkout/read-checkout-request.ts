@@ -5,6 +5,13 @@ import type { CheckoutItem, CheckoutRequest } from '@klotilda/domain';
 
 const ITEMS_PATH = 'items';
 const TERMS_ACCEPTED = 'termsAccepted';
+const EMAIL_FIELD = 'customerEmail';
+/**
+ * One bare ASCII address, as a browser's e-mail field takes it. Mail transports read `,`, `;` and
+ * `<…>` as lists and display names, and fold invisible or full-width characters away, so anything
+ * else could reach a mailbox the limit per recipient counts as another.
+ */
+const SINGLE_ADDRESS = /^[A-Za-z0-9!#$%&'*+/=?^_`{|}~.-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)+\.?$/;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -38,6 +45,11 @@ function findItemIssues(items: unknown): ValidationIssue[] {
   });
 }
 
+function findAddressIssues(email: unknown): ValidationIssue[] {
+  if (typeof email !== 'string' || email === '' || SINGLE_ADDRESS.test(email)) return [];
+  return [{ path: EMAIL_FIELD, code: 'format', params: { format: 'email' } }];
+}
+
 /** The same product twice in the cart is one line with both quantities. */
 function mergeLines(items: CheckoutItem[]): CheckoutItem[] {
   const quantities = new Map<string, number>();
@@ -55,6 +67,7 @@ export function readCheckoutRequest(body: unknown): CheckoutRequest {
   const request = isRecord(body) ? body : {};
   const issues: ValidationIssue[] = [
     ...validateFields(customerFields, request, { mode: 'create' }),
+    ...findAddressIssues(request[EMAIL_FIELD]),
     ...findItemIssues(request.items),
     // The customer must have ticked the terms; nothing else counts as agreeing.
     ...(request.termsAccepted === true

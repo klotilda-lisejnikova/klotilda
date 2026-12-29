@@ -28,6 +28,7 @@ import { createQrPaymentDataUrl, createVariableSymbol } from './qr-payment';
 import { resolveOfferedPayment } from '../payments/payment-methods';
 import { resolveOfferedShipping } from '../shipping/shipping-methods';
 import { readCheckoutRequest } from './read-checkout-request';
+import { assertMailboxWithinLimit } from './recipient-limit';
 
 const CREATED = 201;
 const BAD_REQUEST = 400;
@@ -45,6 +46,7 @@ export interface CheckoutPluginOptions {
   /** Linked from the e-mails. */
   siteUrl: string;
   rateLimit: RateLimitConfig | 'off';
+  recipientRateLimit: RateLimitConfig | 'off';
 }
 
 type Transaction = Awaited<ReturnType<Sequelize['transaction']>>;
@@ -179,6 +181,7 @@ export function createCheckoutPlugin({
   adminEmail,
   siteUrl,
   rateLimit,
+  recipientRateLimit,
 }: CheckoutPluginOptions): ProjectPlugin {
   return {
     registerRoutes(app, sequelize, _models, emailService) {
@@ -196,6 +199,15 @@ export function createCheckoutPlugin({
 
           const placedEvent: OrderEvent = { type: 'placed', at: new Date().toISOString() };
           const order: PlacedOrder = await sequelize.transaction(async (transaction) => {
+            if (recipientRateLimit !== 'off') {
+              await assertMailboxWithinLimit(
+                sequelize,
+                registry.get(orderEntity.config.name),
+                customer.customerEmail,
+                recipientRateLimit,
+                transaction
+              );
+            }
             const termsVersion = await resolveAgreedTermsVersion(registry, shownTerms, transaction);
             const shipping = await resolveOfferedShipping(
               registry,
