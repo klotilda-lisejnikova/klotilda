@@ -28,6 +28,7 @@ import { asyncHandler } from '../http/async-handler';
 import { findCurrentVersion } from '../legal/legal-documents';
 import type { ModelRegistry } from '../models-registry';
 import { resolveArtistEmail, resolveOrderRules } from '../orders/order-settings';
+import { noteEmailOutcome } from '../orders/take-order-action';
 import { assertShopOpen } from '../shop/shop-state';
 import { createQrPaymentDataUrl, createVariableSymbol } from './qr-payment';
 import { resolveOfferedPayment } from '../payments/payment-methods';
@@ -111,10 +112,11 @@ async function resolveAgreedTerms(
 
 /**
  * The confirmation to the customer and the announcement to the artist, after the answer is sent.
- * How the customer's went is written into the order's first history line.
+ * How the customer's went is noted on the order's first history line.
  */
 async function announceOrder(
   registry: ModelRegistry,
+  sequelize: Sequelize,
   emailService: EmailService | undefined,
   {
     order,
@@ -149,9 +151,7 @@ async function announceOrder(
       announced.enabled &&
       sendEmail(emailService, artistEmail, newOrderEmail(order, announced.text), footer),
   ]);
-  await registry
-    .get(orderEntity.config.name)
-    .update({ history: JSON.stringify([{ ...placedEvent, email }]) }, { where: { id: order.id } });
+  await noteEmailOutcome({ registry, sequelize }, order.id, { ...placedEvent, email });
 }
 
 /** How the customer pays: the account and a QR code for a transfer, nothing more for cash. */
@@ -270,7 +270,7 @@ export function createCheckoutPlugin({
           });
 
           res.status(CREATED).json(await paymentAnswer(order, bankAccount));
-          announceOrder(registry, emailService, {
+          announceOrder(registry, sequelize, emailService, {
             order,
             placedEvent,
             bankAccount,
