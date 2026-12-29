@@ -7,7 +7,7 @@
     "menu": "Menu"
   },
   "footer": {
-    "copyright": "© 2026 Klotilda. All rights reserved.",
+    "copyright": "© {year} Klotilda. All rights reserved.",
     "tagline": "Original ceramics, embroidery and linocuts",
     "legal": "Legal information",
     "seller": "Seller"
@@ -79,7 +79,8 @@
     "errorChanged": "Some items changed in the meantime. Please check your cart and confirm again.",
     "cartChangedTitle": "Something changed since these went into your cart:",
     "errorTermsChanged": "The terms and conditions have changed in the meantime. Please read the new version and accept it again.",
-    "errorTooMany": "Too many orders arrived in a short time. Please try again in an hour."
+    "errorTooMany": "Too many orders arrived in a short time. Please try again in an hour.",
+    "errorShopClosed": "The shop is not taking orders right now and yours was not sent. Please try again later."
   },
   "cart": {
     "title": "Cart",
@@ -104,6 +105,8 @@
   },
   "shop": {
     "title": "Shop",
+    "paused": "We are not taking new orders right now.",
+    "pausedBtn": "Not selling right now",
     "description": "Original handmade works",
     "productsCount": "{count, plural, one {# item} other {# items}}",
     "filters": {

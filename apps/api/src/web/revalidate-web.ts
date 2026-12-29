@@ -8,6 +8,7 @@ import {
   PRODUCTS_PATH,
   REVIEWS_PATH,
   SELLER_PATH,
+  SHOP_STATE_PATH,
   SITE_TEXTS_PATH,
 } from '@klotilda/domain';
 
@@ -31,7 +32,8 @@ function isReviewDecision(method: string, path: string): boolean {
 
 /**
  * Requests that change what the website shows: the catalogue and the gallery, their photos, the
- * seller's details, the site's texts, a published legal text, a placed order (stock goes down),
+ * seller's details, the shop opening or closing, the site's texts, a published legal text, a placed
+ * order (stock goes down),
  * order actions (a cancelled order's stock comes back) and the admin's decisions on a review
  * (`PATCH` / `DELETE /api/reviews/:id`). A legal draft's saves don't: the website never shows one;
  * nor does a review just written, which waits unseen, or the review routes under `/all/`.
@@ -46,12 +48,27 @@ function changesTheWebsite(method: string, path: string): boolean {
       FILES_PATH,
       CHECKOUT_PATH,
       SELLER_PATH,
+      SHOP_STATE_PATH,
       SITE_TEXTS_PATH,
     ].some((prefix) => path === prefix || path.startsWith(`${prefix}/`)) ||
     (path.startsWith(`${ORDERS_PATH}/`) && path.includes('/actions/')) ||
     (path.startsWith(`${LEGAL_DOCUMENTS_PATH}/`) && path.endsWith('/draft/publish')) ||
     isReviewDecision(method, path)
   );
+}
+
+/** Tells the website to rebuild its cached pages; never throws, a failed call is only logged. */
+export async function revalidateWebsite(revalidation: WebRevalidation | undefined): Promise<void> {
+  if (!revalidation) return;
+  try {
+    const response = await fetch(revalidation.url, {
+      method: 'POST',
+      headers: { authorization: `Bearer ${revalidation.secret}` },
+    });
+    if (!response.ok) console.error(`Website revalidation answered ${response.status}`);
+  } catch (err) {
+    console.error('Website revalidation failed:', err);
+  }
 }
 
 /**
@@ -63,25 +80,12 @@ function changesTheWebsite(method: string, path: string): boolean {
 export function createWebRevalidator(revalidation: WebRevalidation | undefined): RequestHandler {
   let timer: ReturnType<typeof setTimeout> | undefined;
 
-  const revalidate = async () => {
-    if (!revalidation) return;
-    try {
-      const response = await fetch(revalidation.url, {
-        method: 'POST',
-        headers: { authorization: `Bearer ${revalidation.secret}` },
-      });
-      if (!response.ok) console.error(`Website revalidation answered ${response.status}`);
-    } catch (err) {
-      console.error('Website revalidation failed:', err);
-    }
-  };
-
   return (req, res, next) => {
     if (revalidation && changesTheWebsite(req.method, req.path)) {
       res.on('finish', () => {
         if (res.statusCode >= 400) return;
         clearTimeout(timer);
-        timer = setTimeout(() => void revalidate(), DEBOUNCE_MS);
+        timer = setTimeout(() => void revalidateWebsite(revalidation), DEBOUNCE_MS);
         timer.unref();
       });
     }

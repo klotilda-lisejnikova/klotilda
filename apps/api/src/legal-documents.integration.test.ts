@@ -260,4 +260,32 @@ describe('Legal documents', () => {
     expect(stock.body.stockCount).toBe(1);
     expect((await app.api().get(`${TERMS}/current`)).status).toBe(404);
   });
+
+  it('keep the days to pay their text names, as set when published', async () => {
+    const { body } = await app.api().get('/api/order-settings').set(asAdmin());
+    const setDays = (paymentDueDays: number) =>
+      app
+        .api()
+        .patch(`/api/order-settings/${body.data[0].id}`)
+        .set(asAdmin())
+        .send({ paymentDueDays });
+    const publish = async (body_cs: string) => {
+      const texts = { body_cs, body_en: null };
+      await app.api().post(`${TERMS}/draft`).set(asAdmin());
+      await app.api().put(`${TERMS}/draft`).set(asAdmin()).send(texts);
+      return app.api().post(`${TERMS}/draft/publish`).set(asAdmin()).send(texts);
+    };
+    await setDays(14);
+    const published = await publish(`Splatnost {{paymentDueDays}} dnů.\n\n${NEW_TERMS}`);
+    expect(published.body.paymentDueDays).toBe(14);
+    await setDays(1);
+    expect((await app.api().get(`${TERMS}/current`)).body.paymentDueDays).toBe(14);
+    // An order gets the days its terms promise, not the ones a next version would.
+    const { placed } = await placeOrder();
+    const order = await app.api().get(`/api/orders/${placed.body.orderId}`).set(asAdmin());
+    const daysToPay = (Date.parse(order.body.paymentDueAt) - Date.now()) / 86_400_000;
+    expect(Math.round(daysToPay)).toBe(14);
+    expect((await publish(NEW_TERMS)).body.paymentDueDays).toBeNull();
+    await setDays(7);
+  });
 });

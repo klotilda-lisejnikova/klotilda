@@ -6,7 +6,7 @@ import { getAboutTranslations } from "@/i18n/home";
 import FadeIn from "@/components/ui/FadeIn";
 import LichenMark from "@/components/ui/LichenMark";
 
-export default function AboutSection() {
+export default function AboutSection({ photo }: { photo: string }) {
   const t = useTranslations("home");
   const about = getAboutTranslations(t);
 
@@ -38,7 +38,7 @@ export default function AboutSection() {
           <FadeIn direction="right" delay={0.15} className="relative">
             <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md">
               <Image
-                src="/images/klotilda_about.webp"
+                src={photo}
                 alt="Klotilda — ateliér"
                 fill
                 className="object-cover"

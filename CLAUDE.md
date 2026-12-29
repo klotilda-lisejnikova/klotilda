@@ -40,8 +40,9 @@ access, the DTO types, the typed clients and the admin's form schema (`formSchem
 model means changing `fields.ts` — plus a migration (below).
 
 Model names (`Product`, `Category`, `GalleryItem`, `Order`, `AdminUser`, `ShippingMethod`,
-`PaymentMethod`, `EmailTemplate`, `Seller`, `LegalDocumentVersion`, `Review`) are the production table names
-(`Products`, …) — never rename them.
+`PaymentMethod`, `OrderSettings`, `EmailTemplate`, `EmailPhrase`, `Seller`, `SiteText`,
+`LegalDocumentVersion`, `Review`, `ShopState`, `BankAccount`) are
+the production table names (`Products`, …) — never rename them.
 
 ## Backend
 
@@ -62,11 +63,24 @@ Model names (`Product`, `Category`, `GalleryItem`, `Order`, `AdminUser`, `Shippi
   method that fits it (400 otherwise), and takes the stock down inside one transaction with the
   product, shipping and payment method rows locked (`FOR UPDATE`), so the last piece sells once.
   It answers a random variable symbol and, for a bank transfer, the bank account and a QR Platba
-  code, and e-mails the customer and, unless its e-mail is turned off, `ADMIN_EMAIL` (a failed
-  e-mail is only logged). Because anyone can have it e-mail any address, the e-mails repeat
-  the customer's name and address defused (`src/emails/quoted-text.ts`: one line, a space after
-  every dot, so nothing turns into a link), the address must be a single bare ASCII one, and one
-  mailbox takes only so many orders an hour (`src/checkout/recipient-limit.ts`).
+  code, and e-mails the customer and, unless its e-mail is turned off, the artist
+  (`resolveArtistEmail`: the address in the order settings, else `ADMIN_EMAIL`; a failed e-mail is
+  only logged). It answers `SHOP_CLOSED` (423) unless the shop is open.
+  Because anyone can have it e-mail any address, the e-mails repeat the customer's name and
+  address defused (`src/emails/quoted-text.ts`: one line, a space after every dot, so nothing
+  turns into a link), the address must be a single bare ASCII one, and one mailbox takes only so
+  many orders an hour (`src/checkout/recipient-limit.ts`).
+- Shop state (`ShopState`, `/api/shop-state`, `src/shop/`): one row, anyone reads it, the signed-in
+  admin PATCHes it (`signedInEditingOnly`): `mode` `open`, `paused` (the shop shows but takes no
+  orders, with the admin's `message_cs` / `message_en`: a holiday) or `hidden` (no shop on the
+  website). The `2026-12-29-shop-state` migration and a missing row both mean `hidden`: a deploy
+  never opens a shop.
+- The bank account (`BankAccount`, `/api/bank-account`, `src/bank-account/`): one row, or none while
+  the `BANK_ACCOUNT_*` variables name it. No CRUD routes: `GET` answers the account in use, `PUT`
+  takes a Czech number or an IBAN (`parseAccountNumber` verifies its check digits), a BIC and the
+  signed-in admin's password (403 when wrong, rate-limited per admin), and e-mails every admin
+  account, the artist's address and `ADMIN_EMAIL` — an e-mail nobody can reword or turn off. The
+  account in use is read per order.
 - Shipping methods (`ShippingMethod`, `/api/shipping-methods`): auto CRUD, rows the admin manages
   (code, names, description, price, `kind` `delivery` | `pickup`, an optional `trackingUrl` with
   `{number}`, `active`, `sortOrder`); visitors read only the active ones. The code is stored
@@ -85,18 +99,33 @@ Model names (`Product`, `Category`, `GalleryItem`, `Order`, `AdminUser`, `Shippi
   payment" leaves cash orders out (they have their own tab). The first two methods (`prevod`,
   `hotove`) come from the `2026-11-01-payment-methods` migration, which marks every older order
   as a bank transfer.
+- Unpaid orders (`src/orders/release-unpaid-orders.ts`, checked at start and hourly, started by
+  `index.ts` only): a bank transfer (`AWAITING_TRANSFER`) past its `paymentDueAt` gets the artist a
+  `payment-overdue` e-mail (a failed one is tried again), and `cancelNoticeDays` after that notice
+  the order is cancelled like the `cancel` action: pieces back in stock, the customer e-mailed, the
+  website revalidated. The rules are in the domain (`entities/order/unpaid.ts`). Orders without a due
+  date (cash, or from before the history was written) are never cancelled this way.
+- Order settings (`OrderSettings`, `/api/order-settings`): one row (`paymentDueDays`,
+  `cancelNoticeDays`, `reviewLinkDays`, `notificationEmail`), signed-in admin only, edited only
+  (`signedInEditingOnly`), seeded by the `2026-12-29-notices-and-review-links` migration. The
+  checkout turns `paymentDueDays` into the order's `paymentDueAt`, so a change touches no placed
+  order; `extend-payment` counts it again from now, never to an earlier day. The published terms
+  name the same number: changing it means publishing new terms, whose text takes it from here with
+  `{{paymentDueDays}}`; an order placed under such a version gets the days that version states.
 - Order actions: `POST /api/orders/:id/actions/:action` (`src/orders/`), signed-in admin only. The
   steps and when each is allowed are in the domain (`availableActions`, `applyAction` in
   `entities/order/workflow.ts`): mark-paid, ship (parcel number), ready-for-pickup, mark-delivered,
-  cancel (puts the pieces back in stock unless `restock: false`), mark-refunded. Each is written to
-  the order's `history` (JSON) and e-mails the customer unless `notify: false` or the e-mail is
-  turned off (`skipped` in the history); PATCHing the statuses stays for corrections and does
-  neither. `mark-delivered`'s e-mail invites the customer to review the order (below). E-mails are
+  extend-payment (a new due date, no e-mail), cancel (puts the pieces back in
+  stock unless `restock: false`), mark-refunded. Each is written to the order's `history` (JSON) and
+  e-mails the customer unless `notify: false` or the e-mail is turned off (`skipped` in the
+  history); PATCHing the statuses stays for corrections and does neither. `mark-delivered`'s e-mail
+  invites the customer to review the order (below). E-mails are
   blocks rendered as HTML in the site's colours and as plain text (`src/emails/email-layout.ts`);
   `SITE_URL` is linked in them.
 - E-mail texts (`EmailTemplate`, `/api/email-templates`, signed-in admin only): one row per
-  automatic e-mail (`EMAIL_TEMPLATE_KEYS`: the order confirmation, the artist's new order and one
-  per action that e-mails), seeded by the `2026-11-01-email-templates` migration; the API only reads
+  automatic e-mail (`EMAIL_TEMPLATE_KEYS`: the order confirmation, the artist's notices — a new
+  order, a new review, an overdue payment — and one per action that e-mails), seeded by the
+  `2026-11-01-email-templates` migration and the later ones that added an e-mail; the API only reads
   and PATCHes them (`signedInEditingOnly`), never creates or deletes one. A row words the `subject`,
   `heading` and `body` (blank line = paragraph) with `{{…}}` placeholders (`EMAIL_TEMPLATES[key]`
   lists the ones each knows; an unknown one stays as written) and `enabled`; the order
@@ -104,6 +133,11 @@ Model names (`Product`, `Category`, `GalleryItem`, `Order`, `AdminUser`, `Shippi
   payment details, tracking, address, legal links) stays generated around that text
   (`src/emails/order-emails.ts`). A missing row falls back to the domain's default.
   `POST /api/email-templates/all/preview` renders a text for a sample order.
+- The sentences around those texts (`EmailPhrase`, `/api/email-phrases`, signed-in admin only): one
+  row per `EMAIL_PHRASE_KEYS`, each named after its e-mail and when it is said
+  (`mark-paid.pickup`), seeded by `2026-12-29-email-phrases`; read and PATCHed only, with the
+  placeholders of their e-mail. The preview takes unsaved ones (`phrases`) and picks a sample
+  order that says the one being edited (`shownPhrase`).
 - The seller (`Seller`, `/api/seller`): one row (name, IČO, address, e-mail, phone, registration,
   `complete`), anyone reads it, the signed-in admin PATCHes it (`signedInEditingOnly`); seeded
   with placeholders by the `2026-11-01-seller` migration. The e-mails' footer names it
@@ -111,38 +145,42 @@ Model names (`Product`, `Category`, `GalleryItem`, `Order`, `AdminUser`, `Shippi
   a legal version published while `complete` was off says it is a draft.
 - The website's texts (`SiteText`, `/api/site-texts`): one row per `SITE_TEXT_KEYS`, each the path
   of the web's next-intl message it replaces (the home page's wording, the contact e-mail and
-  Instagram, the page description), Czech and optional English text (empty: the Czech one shows).
-  Anyone reads them, the signed-in admin PATCHes them (`signedInEditingOnly`); seeded from the
-  translation files by the `2026-11-01-site-texts` migration. The contact e-mail is the address
-  visitors write to, kept apart from the seller's, which the legal texts name.
+  Instagram, the site's title and description, the shop's description, the footer's tagline), Czech
+  and optional English text (empty: the Czech one shows). Anyone reads them, the signed-in admin
+  PATCHes them (`signedInEditingOnly`); seeded from the translation files by the
+  `2026-11-01-site-texts` and `2026-12-29-more-site-texts` migrations. The contact e-mail is the
+  address visitors write to, kept apart from the seller's, which the legal texts name.
 - Legal texts (`LegalDocumentVersion`, `/api/legal-documents`, `src/legal/`): versions of the terms,
   the privacy policy and the withdrawal form (`LEGAL_DOCUMENTS`), Czech and optional English text
   in the legal Markdown subset with `LEGAL_PLACEHOLDERS`. Auto CRUD only lists them, signed in; a
   draft is started, saved, deleted and published through `…/:document/draft` (each under the
   document's advisory lock, one draft per document), and publishing — sent with the texts the
   admin saw (409 when the draft holds others), refused while
-  `legalTextProblems` finds an unknown placeholder or a missing anchor other pages link to —
+  `legalDraftProblems` finds an unknown placeholder or a missing anchor other pages link to —
   freezes it as the current version, named by Prague's date (`pragueDate`, `-2` for a second one
-  that day, never before an earlier one) with a snapshot of the seller's details. Anyone reads
+  that day, never before an earlier one) with a snapshot of the seller's details and,
+  when a text names `{{paymentDueDays}}`, of the days to pay. Anyone reads
   `…/:document/current`, `…/versions` and `…/versions/:version`. The
   `2026-11-01-legal-documents` migration published version `2026-11-02` of each with the texts
   the website had. The checkout stores the current terms version on the order and answers 412
   (`TERMS_CHANGED`) when the shop sent another (`termsVersion`); the confirmation names its date.
 - Reviews (`Review`, `src/reviews/`): one per order, written only through a link the
   `mark-delivered` e-mail carries (or `POST /api/orders/:id/review-request`, the admin sending it
-  again): `/shop/recenze/napsat?token=`, the order id and an expiry (`REVIEW_LINK_LIFETIME_DAYS`)
-  signed with a key derived from `JWT_SECRET` (`review-link.ts`), nothing stored. Public and
-  rate-limited: `GET /api/reviews/all/invitation?token=` (the order's pieces, a suggested name)
+  again): `/shop/recenze/napsat?token=`, the order id and an expiry (`reviewLinkDays` of the order
+  settings) signed with a key derived from `JWT_SECRET` (`review-link.ts`), nothing stored. Public
+  and rate-limited: `GET /api/reviews/all/invitation?token=` (the order's pieces, a suggested name)
   and `POST` there (stars, text, name, `locale`, `consent: true`; 404 for a forged or expired link,
   409 for an order not delivered or already reviewed), with the order row locked. A review starts
-  `pending` and `ADMIN_EMAIL` gets `new-review`. The admin's CRUD (`signedInExceptCreating`) lists,
+  `pending` and the artist gets `new-review`. The admin's CRUD (`signedInExceptCreating`) lists,
   PATCHes `status` (`published` / `hidden`), `hiddenReason` and `reply` — the customer's words are
   `readOnly` — and deletes; an order with a review can't be deleted (409). The website shows only
   `GET /api/reviews/all/public` (published, newest first, `averageRating`, `?productId=`), which
   answers nothing that leads to the order or the customer. Plan:
   `features/2026-11-01-customer-reviews/`.
-- Files: any signed-in admin uploads (only product / gallery images) and deletes any photo; photos
-  are public, listing them takes a sign-in. An anonymous upload is refused before its body is
+- Files: any signed-in admin uploads (only product / gallery images, and the home page's
+  two photos: `refType` `SiteImage`, `refId` one of `SITE_IMAGE_KEYS`, no table of their own) and
+  deletes any photo; photos are public, listing them takes a sign-in, so the website reads the
+  home page's through `GET /api/site-images`. An anonymous upload is refused before its body is
   read (`storage.writeMiddleware`).
 - Ordering (`src/catalogue/reorder-plugin.ts`, signed-in admin): `PUT /api/products/:id/images/order`
   (a product's photos, `File.sortOrder`; the first is the main one) and
@@ -174,33 +212,37 @@ Model names (`Product`, `Category`, `GalleryItem`, `Order`, `AdminUser`, `Shippi
 ## Website
 
 `apps/web/src/services/index.ts` wraps the domain clients: `listProducts`, `getProduct`,
-`listGallery`, `listShippingMethods`, `listPaymentMethods`, `getSeller`, `getLegalVersion`,
-`listLegalVersions`, `listSiteTexts`, `checkout`, `listPublicReviews`, `getReviewInvitation`,
-`submitReview`. Every page's messages are the translation
-files with the admin's `SiteText` rows laid over them (`src/i18n/request.ts`, the domain's
-`withSiteTexts`, which keeps the typed text literal for ICU), read through `unstable_cache`
+`listGallery`, `listShippingMethods`, `listPaymentMethods`, `getSeller`, `getShopState`,
+`listSiteImages`, `getLegalVersion`, `listLegalVersions`, `listSiteTexts`, `checkout`,
+`listPublicReviews`, `getReviewInvitation`, `submitReview`. Every page's messages are the
+translation files with the admin's `SiteText` rows laid over them (`src/i18n/request.ts`, the
+domain's `withSiteTexts`, which keeps the typed text literal for ICU), read through `unstable_cache`
 (`lib/site-texts.ts`, tag `site-texts`, hourly), so every page render depends on the API like the
-gallery does: a failed read keeps the last good page. The checkout reads the
-shipping and payment methods live and offers only the payment methods that fit the chosen shipping;
-the terms name no prices of either (the checkout shows them, the order states the ones agreed).
-Photos go through `mediaUrl()` (relative `/api/files/:id` without a bucket).
-Reviews belong to the shop, not the site's menu: the shop page ends, above the footer, with the
-average, the newest three and a link to `/shop/recenze`, which lists the published ones, and a product page shows the ones naming that
-piece (`lib/reviews.ts`: none while the API has no reviews route); `/shop/recenze/napsat?token=`
+gallery does: a failed read keeps the last good page. The checkout reads the shipping and payment
+methods live and offers only the payment methods that fit the chosen shipping; the terms name no
+prices of either (the checkout shows them, the order states the ones agreed). Photos go through
+`mediaUrl()` (relative `/api/files/:id` without a bucket). Reviews belong to the shop, not the
+site's menu: the shop page ends, above the footer, with the average, the newest three and a link to
+`/shop/recenze`, which lists the published ones, and a product page shows the ones naming that piece
+(`lib/reviews.ts`: none while the API has no reviews route); `/shop/recenze/napsat?token=`
 (`noindex`, rendered per request) is the form behind the e-mail's link, calling the API from the
-visitor's browser so the rate limit counts each customer on their own; the language switch keeps
-its token, and the analytics leave it out (`components/ui/SiteAnalytics.tsx`).
-`NEXT_PUBLIC_SHOP_ENABLED` gates the shop (see `src/lib/features.ts`). The image
-optimizer takes only the API's host and `NEXT_PUBLIC_MEDIA_URL` (the bucket's public URL, the API's
-`R2_PUBLIC_BASE_URL`), which a Vercel production build requires. `next.config.ts` sets the
-security headers of every page.
+visitor's browser so the rate limit counts each customer on their own; the language switch keeps its
+token, and the analytics leave it out (`components/ui/SiteAnalytics.tsx`). The shop's state
+(`lib/shop-state.ts`, cached under the tag `shop-state` like the texts) comes from the admin;
+without an API or its route the shop is hidden. `requireShop` sends the visitors of the shop, the
+checkout and the legal pages home while it is hidden; `ShopStatusProvider` hands the state to the
+client components, which offer no buying while it is paused (`PausedNotice` says why). The checkout
+itself decides (`SHOP_CLOSED`). The home page's two photos are the admin's (`listSiteImages`), else
+the files in `public/images`. The image optimizer takes only the API's host and
+`NEXT_PUBLIC_MEDIA_URL` (the bucket's public URL, the API's `R2_PUBLIC_BASE_URL`), which a Vercel
+production build requires. `next.config.ts` sets the security headers of every page.
 
 Legal pages — `/obchodni-podminky` (terms, complaints under `#reklamace`), `/ochrana-osobnich-udaju`,
 `/odstoupeni-od-smlouvy` (the model withdrawal form, printable) — same path in both languages,
-gated with the shop in `src/middleware.ts`; the footer links them and names the seller (the
+gated with the shop (`requireShop` in `LegalPage`); the footer links them and names the seller (the
 `Seller` row, read by `getSeller`). Each page shows the API's version in force
 (`components/legal/LegalPage`, `lib/legal.ts`: the domain's `parseLegalText`, rendered by
-`components/legal/LegalDocument`, `{{…}}` filled from the version's own seller snapshot) and links
+`components/legal/LegalDocument`, `{{…}}` filled from what the version was published with) and links
 the earlier ones; each version has its own page, `/obchodni-podminky/<version>`, built on its
 first visit. A version published before the seller's details were marked complete says it is a
 draft. The
@@ -225,26 +267,27 @@ message that appears or goes never moves a button from under the pointer; a long
 than being cut. Pages use the panel's full width (only an intro paragraph stays narrow). A form
 with photos sits in two columns with its save bar last, below the photos on a phone; an e-mail or
 legal text's preview stays beside its form on a wide screen, scrolling on its own.
-The sidebar's "Nastavení" group holds the shop's settings (Doprava, Platby, E-maily,
-Prodávající, Texty webu, Právní texty: the shipping and payment methods, the e-mail texts with a
-live preview in a sandboxed `iframe`, the seller's details, the website's texts in Czech and
-English side by side, and per legal document its published versions and
-one draft, edited beside a preview the domain's parser renders with today's seller, published
-after a confirmation); it is not on the phone's bottom bar, only in the slide-over.
-The bottom bar holds Přehled, Objednávky, Produkty, Recenze (with the pending count) and "Více",
-which opens the slide-over with the rest (Kategorie, Galerie, the settings).
-"Recenze" (`pages/ReviewsPage.vue`, `app/reviews.ts`) lists the reviews by status (Ke schválení,
-Zveřejněné, Skryté) as cards to publish, hide with a reason, answer or delete; the sidebar and the
-overview count the pending ones, and a delivered order's detail shows its review or "Požádat o
-recenzi" (`components/OrderReviewCard.vue`).
-`vercel.json` sends a Content-Security-Policy that allows only the admin's own scripts (hence
-`public/color-scheme.js` instead of an inline script) and API calls only to `*.up.railway.app`.
-The admin installs as an app (PWA): `public/manifest.webmanifest`, the icons drawn by
-`scripts/generate-icons.mjs` from `icon.svg`, and a small hand-written service worker
-`public/sw.js` (pages from the network with the last page shell as the offline fallback, hashed
-`/assets/*` kept, the API never touched). `app/install-prompt.ts` registers it in builds and keeps
-Chrome's `beforeinstallprompt`; the overview offers installing (`InstallAppAlert`, on an iPhone the
-Share menu steps) and the account menu keeps offering it.
+The sidebar's "Nastavení" group holds the shop's settings (E-shop, Doprava, Platby, E-maily,
+Prodávající, Texty webu, Právní texty: whether the shop is open, where notices go and how long a
+review link works, the shipping and payment methods, the bank account and how long unpaid
+orders wait (under Platby), the e-mail texts and sentences with a live preview in a sandboxed
+`iframe`, the seller's details, the website's texts in Czech and English side by side with the home
+page's photos, and per legal document its published versions and one draft, edited beside a preview
+the domain's parser renders with today's seller, published after a confirmation); it is not on the
+phone's bottom bar, only in the slide-over. The bottom bar holds Přehled, Objednávky, Produkty,
+Recenze (with the pending count) and "Více", which opens the slide-over with the rest (Kategorie,
+Galerie, the settings). "Recenze" (`pages/ReviewsPage.vue`, `app/reviews.ts`) lists the reviews by
+status (Ke schválení, Zveřejněné, Skryté) as cards to publish, hide with a reason, answer or delete;
+the sidebar and the overview count the pending ones, and a delivered order's detail shows its review
+or "Požádat o recenzi" (`components/OrderReviewCard.vue`). `vercel.json` sends a
+Content-Security-Policy that allows only the admin's own scripts (hence `public/color-scheme.js`
+instead of an inline script) and API calls only to `*.up.railway.app`. The admin installs as an app
+(PWA): `public/manifest.webmanifest`, the icons drawn by `scripts/generate-icons.mjs` from
+`icon.svg`, and a small hand-written service worker `public/sw.js` (pages from the network with the
+last page shell as the offline fallback, hashed `/assets/*` kept, the API never touched).
+`app/install-prompt.ts` registers it in builds and keeps Chrome's `beforeinstallprompt`; the
+overview offers installing (`InstallAppAlert`, on an iPhone the Share menu steps) and the account
+menu keeps offering it.
 
 ## Commands
 
@@ -276,7 +319,8 @@ Branches: `main` = production, `dev` = test.
   Both run with `NODE_ENV=production`, so each needs `TRUST_PROXY=1` and a `JWT_SECRET` of at
   least 32 characters before it takes a build that checks them, or the API won't start.
 
-  After a change to the catalogue, the gallery, the stock, the seller, the site's texts or a
+  After a change to the catalogue, the gallery, the stock, the seller, the shop's state, the site's
+  texts and photos or a
   published legal text the API calls the web's `POST /api/revalidate` (`WEB_REVALIDATE_URL`,
   `WEB_REVALIDATE_SECRET` = the web's `REVALIDATE_SECRET`), so admin edits show at once; set for
   `test` / the `dev` branch, not yet for production — set it there before the shop goes live:
@@ -289,9 +333,8 @@ Branches: `main` = production, `dev` = test.
   environment.
 - Web: Vercel project `klotilda-frontend`, root `apps/web` — `klotilda.cz` / `www.klotilda.cz`
   from `main`, `test.klotilda.cz` from `dev`. Preview variables scoped to the `dev` branch point
-  it at the test API and turn the shop on (`NEXT_PUBLIC_SHOP_ENABLED=true`); production keeps
-  the shop off. A production build needs `NEXT_PUBLIC_MEDIA_URL` (the production bucket's
-  public URL) or it fails.
+  it at the test API. Each environment's shop is opened in its admin (E-shop). A production build
+  needs `NEXT_PUBLIC_MEDIA_URL` (the production bucket's public URL) or it fails.
 - Admin: Vercel project `klotilda-admin`, root `apps/admin` — `admin.klotilda.cz` from `main`,
   `admin.test.klotilda.cz` from `dev` (its `VITE_API_URL` for the `dev` branch is the test API).
   `VITE_API_URL` may end in `/api` (the old admin's setting); `src/app/api.ts` drops it.

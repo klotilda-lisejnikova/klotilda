@@ -4,7 +4,11 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 import { ApiError } from "@eleansphere/entity-core";
 import { Link } from "@/i18n/navigation";
-import { paymentFitsShipping, TERMS_CHANGED } from "@klotilda/domain";
+import {
+  paymentFitsShipping,
+  SHOP_CLOSED,
+  TERMS_CHANGED,
+} from "@klotilda/domain";
 import {
   checkout,
   CheckoutResponse,
@@ -29,6 +33,8 @@ import Step4Summary, {
   type SubmitError,
 } from "@/components/checkout/Step4Summary";
 import PaymentResult from "@/components/checkout/PaymentResult";
+import PausedNotice from "@/components/shop/PausedNotice";
+import { useShopStatus } from "@/components/shop/ShopStatusProvider";
 import CartLine from "@/components/shop/CartLine";
 import { CheckoutData, INITIAL_CHECKOUT } from "@/components/checkout/types";
 
@@ -92,6 +98,7 @@ export default function CheckoutPage() {
   const t = useTranslations("checkout");
   const mounted = useMounted();
   const items = useCart();
+  const { mode } = useShopStatus();
   const clearCart = useCartStore((state) => state.clearCart);
   // The cart may have waited in the browser for days: check prices and stock on arrival.
   const { check } = useCartCheck(mounted);
@@ -202,6 +209,8 @@ export default function CheckoutPage() {
         await termsChanged();
       } else if (err instanceof ApiError && err.status === TOO_MANY_REQUESTS) {
         setError("tooMany");
+      } else if (err instanceof ApiError && err.status === SHOP_CLOSED) {
+        setError("shopClosed");
       } else if (
         err instanceof ApiError &&
         CART_OUT_OF_DATE.includes(err.status)
@@ -233,6 +242,14 @@ export default function CheckoutPage() {
 
   if (!mounted) {
     return <div className="min-h-[60vh]" aria-busy="true" />;
+  }
+
+  if (mode === "paused") {
+    return (
+      <div className="mx-auto max-w-lg px-4 py-32">
+        <PausedNotice />
+      </div>
+    );
   }
 
   if (items.length === 0) {

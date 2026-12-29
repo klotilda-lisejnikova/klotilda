@@ -39,6 +39,18 @@ describe('Site texts', () => {
     expect(FILES.home.about.bio1).toBe('Ze souboru');
   });
 
+  it('never leave the site without its title, whatever the admin empties', () => {
+    const files = { metadata: { title: 'Klotilda', description: 'Popis' } };
+    const emptied = ['metadata.title', 'metadata.description'].map((key) => ({
+      key,
+      text_cs: ' ',
+      text_en: null,
+    }));
+    expect(withSiteTexts(files, emptied, 'cs')).toEqual({
+      metadata: { title: 'Klotilda', description: ' ' },
+    });
+  });
+
   it('keep what the admin types literal for the message formatter', () => {
     expect(escapeMessage("Píšu {jméno} <b>tučně</b>, it's")).toBe(
       "Píšu '{'jméno'}' '<'b>tučně'<'/b>, it''s"

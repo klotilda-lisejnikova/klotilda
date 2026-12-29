@@ -1,16 +1,16 @@
-import { useTranslations } from "next-intl";
+import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
 import CartDrawer from "@/components/shop/CartDrawer";
 import Navigation from "./Navigation";
-import { SHOP_ENABLED } from "@/lib/features";
 
-export default function Header() {
-  const t = useTranslations("nav");
+/** `shop`: whether the site shows the shop (open or paused). */
+export default async function Header({ shop }: { shop: boolean }) {
+  const t = await getTranslations("nav");
 
   const links = [
     { href: "/#about", label: t("about") },
     { href: "/#gallery", label: t("gallery") },
-    ...(SHOP_ENABLED ? [{ href: "/shop", label: t("shop") }] : []),
+    ...(shop ? [{ href: "/shop", label: t("shop") }] : []),
     { href: "/#contact", label: t("contact") },
   ];
 
@@ -25,7 +25,7 @@ export default function Header() {
         </Link>
         <div className="flex items-center gap-4">
           <Navigation links={links} />
-          {SHOP_ENABLED && <CartDrawer />}
+          {shop && <CartDrawer />}
         </div>
       </div>
     </header>

@@ -1,0 +1,24 @@
+import type { Migration } from '@eleansphere/be-core';
+
+/**
+ * The table of the order settings, whose one row `2026-12-29-notices-and-review-links` adds once every
+ * column is there, and an order's due date. The bank transfers still unpaid get the 7 days the terms promised them, except those from before the
+ * order's history was written. Safe to run again (existing values are left alone), and on a schema
+ * `sync()` built. Frozen: it uses nothing from the domain.
+ */
+const CREATE_ORDER_SETTINGS = `CREATE TABLE IF NOT EXISTS "OrderSettings" ("id" VARCHAR(255) NOT NULL, "paymentDueDays" INTEGER NOT NULL, "cancelNoticeDays" INTEGER NOT NULL, "createdAt" TIMESTAMP WITH TIME ZONE NOT NULL, "updatedAt" TIMESTAMP WITH TIME ZONE NOT NULL, PRIMARY KEY ("id"))`;
+
+const ADD_DUE_DATE = `ALTER TABLE "Orders" ADD COLUMN IF NOT EXISTS "paymentDueAt" TIMESTAMP WITH TIME ZONE`;
+
+const SET_DUE_DATES = `UPDATE "Orders" SET "paymentDueAt" = "createdAt" + INTERVAL '7 days'
+  WHERE "paymentDueAt" IS NULL AND "paymentKind" = 'bank_transfer'
+    AND "paymentStatus" IN ('pending', 'failed') AND "history" LIKE '[{"type":"placed"%'`;
+
+export const orderSettings: Migration = {
+  name: '2026-12-29-order-settings',
+  async up({ sequelize }) {
+    await sequelize.query(CREATE_ORDER_SETTINGS);
+    await sequelize.query(ADD_DUE_DATE);
+    await sequelize.query(SET_DUE_DATES);
+  },
+};

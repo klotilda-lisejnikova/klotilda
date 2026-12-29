@@ -14,9 +14,16 @@ export const SITE_TEXT_KEYS = [
   'home.contact.subtitle',
   'home.contact.email',
   'home.contact.instagram',
+  'metadata.title',
   'metadata.description',
+  'home.cta.soon',
+  'shop.description',
+  'footer.tagline',
 ] as const;
 export type SiteTextKey = (typeof SITE_TEXT_KEYS)[number];
+
+/** The texts no page can do without: an emptied one shows what the translation files say. */
+export const NEEDED_SITE_TEXTS: readonly SiteTextKey[] = ['metadata.title'];
 
 /** The texts that read the same in both languages (an address): their English text is not used. */
 export const UNTRANSLATED_SITE_TEXTS: readonly SiteTextKey[] = [

@@ -15,21 +15,28 @@ import {
   adminUserEntity,
   allEntities,
   categoryEntity,
+  emailPhraseEntity,
   emailTemplateEntity,
   ENTITIES_WITHOUT_CRUD_ROUTES,
   FILE_REF_TYPES,
   galleryItemEntity,
   legalDocumentVersionEntity,
   orderEntity,
+  orderSettingsEntity,
   paymentMethodEntity,
   productEntity,
   reviewEntity,
   sellerEntity,
   shippingMethodEntity,
+  shopStateEntity,
   siteTextEntity,
 } from '@klotilda/domain';
 import { PASSWORD_HASH_ROUNDS } from './auth/password-hashing';
 import { createSessionCap } from './auth/session-cap';
+import {
+  BANK_ACCOUNT_RATE_LIMIT,
+  createBankAccountPlugin,
+} from './bank-account/bank-account-plugin';
 import { normalizeSlug, withCategory } from './catalogue/categories';
 import { createReorderPlugin } from './catalogue/reorder-plugin';
 import { CHECKOUT_RATE_LIMIT, createCheckoutPlugin } from './checkout/checkout-plugin';
@@ -37,6 +44,7 @@ import { CHECKOUT_RECIPIENT_RATE_LIMIT } from './checkout/recipient-limit';
 import { createEmailPreviewPlugin } from './emails/email-preview-plugin';
 import type { Environment, StorageSettings } from './env';
 import { authorizeFileAccess } from './files/authorize-file-access';
+import { createSiteImagesPlugin } from './files/site-images-plugin';
 import { createShopImages } from './files/shop-images';
 import { normalizeCode } from './http/normalize-code';
 import { rejectEmptyQueryObjects } from './http/query-guard';
@@ -73,8 +81,8 @@ export interface AppConfigOverrides {
 const activeUnlessSignedIn: AccessDecider = (req) => (req.user ? true : { active: true });
 
 /**
- * The e-mail templates, the seller and the site texts are fixed rows: the admin edits them, never
- * adds or removes one.
+ * The e-mail templates and their sentences, the order settings, the seller, the shop's state and
+ * the site texts are fixed rows: the admin edits them, never adds or removes one.
  */
 const signedInEditingOnly: AccessDecider = (req) =>
   req.user !== undefined && req.method !== CREATE_METHOD && req.method !== DELETE_METHOD;
@@ -158,7 +166,16 @@ export function buildAppConfig(
       [emailTemplateEntity.config.name]: {
         access: { write: signedInEditingOnly },
       },
+      [emailPhraseEntity.config.name]: {
+        access: { write: signedInEditingOnly },
+      },
+      [orderSettingsEntity.config.name]: {
+        access: { write: signedInEditingOnly },
+      },
       [sellerEntity.config.name]: {
+        access: { write: signedInEditingOnly },
+      },
+      [shopStateEntity.config.name]: {
         access: { write: signedInEditingOnly },
       },
       [siteTextEntity.config.name]: {
@@ -170,6 +187,7 @@ export function buildAppConfig(
     },
     plugins: [
       models.plugin,
+      createSiteImagesPlugin({ registry: models, storage: storageAdapter }),
       createCheckoutPlugin({
         registry: models,
         bankAccount: environment.bankAccount,
@@ -193,6 +211,14 @@ export function buildAppConfig(
         siteUrl: environment.siteUrl,
         adminEmail: environment.adminEmail,
         rateLimit: rateLimitsOff ? 'off' : (overrides.rateLimit ?? REVIEW_RATE_LIMIT),
+      }),
+      createBankAccountPlugin({
+        registry: models,
+        jwtSecret: environment.jwtSecret,
+        bankAccount: environment.bankAccount,
+        adminEmail: environment.adminEmail,
+        siteUrl: environment.siteUrl,
+        rateLimit: rateLimitsOff ? 'off' : (overrides.rateLimit ?? BANK_ACCOUNT_RATE_LIMIT),
       }),
       createEmailPreviewPlugin({
         registry: models,

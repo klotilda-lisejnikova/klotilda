@@ -41,12 +41,14 @@ import type {
   ReviewInvitation,
   ReviewSubmission,
 } from '@klotilda/domain';
+import { resolveEmailPhrases } from '../emails/email-phrases';
 import { resolveEmailText } from '../emails/email-templates';
 import { newReviewEmail, orderActionEmail } from '../emails/order-emails';
 import type { PlacedOrder, WrittenReview } from '../emails/order-emails';
 import { sendEmail } from '../emails/send-email';
 import { asyncHandler } from '../http/async-handler';
 import type { ModelRegistry } from '../models-registry';
+import { resolveArtistEmail } from '../orders/order-settings';
 import { resolveSellerLine } from '../seller/seller';
 import { hasReview, resolveReviewInvitation } from './review-invitation';
 import { readReviewToken } from './review-link';
@@ -77,7 +79,7 @@ export interface ReviewsPluginOptions {
   registry: ModelRegistry;
   jwtSecret: string;
   siteUrl: string;
-  /** Where new reviews are announced; unset, nobody is e-mailed. */
+  /** Where new reviews are announced unless the admin names an address (`ADMIN_EMAIL`). */
   adminEmail: string | undefined;
   rateLimit: RateLimitConfig | 'off';
 }
@@ -159,19 +161,15 @@ async function announceReview(
   order: Order,
   review: WrittenReview
 ): Promise<void> {
-  if (!options.adminEmail) return;
+  const artistEmail = await resolveArtistEmail(options.registry, options.adminEmail);
+  if (!artistEmail) return;
   const { enabled, text } = await resolveEmailText(options.registry, 'new-review');
   if (!enabled) return;
   const footer = {
     siteUrl: options.siteUrl,
     sellerLine: await resolveSellerLine(options.registry),
   };
-  await sendEmail(
-    emailService,
-    options.adminEmail,
-    newReviewEmail(asPlaced(order), review, text),
-    footer
-  );
+  await sendEmail(emailService, artistEmail, newReviewEmail(asPlaced(order), review, text), footer);
 }
 
 /** A published review without anything that leads to the order or the customer. */
@@ -303,8 +301,9 @@ async function sendReviewRequest(
   if (!details.reviewUrl) throw new HttpError(CONFLICT, REQUEST_ALREADY_REVIEWED);
 
   const { text } = await resolveEmailText(registry, 'mark-delivered');
+  const phrases = await resolveEmailPhrases(registry);
   const footer = { siteUrl, sellerLine: await resolveSellerLine(registry) };
-  const content = orderActionEmail('mark-delivered', asPlaced(order), details, text);
+  const content = orderActionEmail('mark-delivered', asPlaced(order), details, text, phrases);
   const event: OrderEvent = {
     type: 'review-request',
     at: new Date().toISOString(),

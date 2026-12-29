@@ -57,14 +57,14 @@ export async function loadLegalPage(
   }
 }
 
-/** The version's text in the page's language, its placeholders filled from its own seller. */
+/** The version's text in the page's language, its placeholders filled from what it was published with. */
 export function legalSource(
   version: PublishedLegalVersion,
   locale: string,
 ): { text: string; czechOnly: boolean } {
   const { text, czechOnly } = legalTextFor(version, locale);
   return {
-    text: fillLegalText(text, version.seller, version.effectiveFrom),
+    text: fillLegalText(text, version),
     czechOnly,
   };
 }

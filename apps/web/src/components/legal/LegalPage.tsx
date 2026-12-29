@@ -6,6 +6,7 @@ import {
 } from "@klotilda/domain";
 import type { LegalDocumentKey } from "@klotilda/domain";
 import { Link } from "@/i18n/navigation";
+import { requireShop } from "@/lib/shop-state";
 import { legalSource, loadLegalPage, versionDate } from "@/lib/legal";
 import LegalDocument from "./LegalDocument";
 import PrintButton from "./PrintButton";
@@ -21,6 +22,7 @@ export async function legalTitle(kind: LegalKind, locale: string) {
 /**
  * A legal text on the paper background, in the home page's type: the version in force, or the
  * earlier one `version` names, exactly as it was published. The other versions are linked below.
+ * They belong to the shop: hidden with it.
  */
 export default async function LegalPage({
   kind,
@@ -31,6 +33,7 @@ export default async function LegalPage({
   locale: string;
   version?: string;
 }) {
+  await requireShop(locale);
   const t = await getTranslations({ locale, namespace: "legal" });
   const data = await loadLegalPage(kind, version);
   if (!data) return null;

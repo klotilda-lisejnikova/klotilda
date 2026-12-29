@@ -2,6 +2,7 @@
 import { computed } from 'vue';
 import { useQuery } from '@tanstack/vue-query';
 import type { PaginatedResponse } from '@eleansphere/entity-core';
+import { isPaymentOverdue } from '@klotilda/domain';
 import type { ProductWithImages } from '@klotilda/domain';
 import InstallAppAlert from '@/components/InstallAppAlert.vue';
 import PageHeader from '@/components/PageHeader.vue';
@@ -11,14 +12,10 @@ import { fileUrl, services } from '@/app/api';
 import { fetchAllPages } from '@/app/all-pages';
 import { usePendingReviewCount } from '@/app/reviews';
 import { formatCzk, formatDateTime, inMonth, plural } from '@/app/format';
-import {
-  daysSince,
-  isPaymentOverdue,
-  ORDER_STAGES,
-  overdueCutoff,
-  UNPAID_WARNING_DAYS,
-} from '@/app/order-stages';
+import { daysSince, ORDER_STAGES } from '@/app/order-stages';
 import { PRODUCT_STATUSES } from '@/app/product-statuses';
+import { useShopState } from '@/app/shop-state';
+import { SHOP_MODE_LABELS } from '@/app/labels';
 import { lastMonths, REVENUE_MONTHS, revenueByMonth } from '@/app/revenue';
 
 /** How many orders each list on the overview shows. */
@@ -51,9 +48,17 @@ const overdue = useQuery({
   queryKey: ['orders', 'overview', 'overdue'],
   queryFn: () =>
     services.orders.getAll({
-      filter: { ...AWAITING_PAYMENT.filter, createdAt: { lte: overdueCutoff().toISOString() } },
+      filter: { ...AWAITING_PAYMENT.filter, paymentDueAt: { lte: new Date().toISOString() } },
       limit: 1,
     }),
+});
+
+// ── The shop ────────────────────────────────────────────────────────
+const { data: shopState } = useShopState();
+/** How a shop that takes no orders is described; none while it is open. */
+const closedShop = computed(() => {
+  const mode = shopState.value?.mode;
+  return mode && mode !== 'open' ? SHOP_MODE_LABELS[mode] : undefined;
 });
 
 // ── Revenue ─────────────────────────────────────────────────────────
@@ -112,7 +117,7 @@ const FAILED_HINT = 'Nepodařilo se načíst';
 const overdueHint = computed(() => {
   if (overdue.isError.value) return FAILED_HINT;
   const count = overdue.data.value?.total ?? 0;
-  return count ? `${count} déle než ${UNPAID_WARNING_DAYS} dní` : undefined;
+  return count ? `${count} po splatnosti` : undefined;
 });
 
 const stats = computed(() => [
@@ -157,6 +162,23 @@ const stats = computed(() => [
   <PageHeader title="Přehled" />
 
   <InstallAppAlert />
+
+  <UAlert
+    v-if="closedShop"
+    :title="`E-shop je ${closedShop.label.toLowerCase()}`"
+    icon="i-lucide-shopping-bag"
+    color="neutral"
+    variant="soft"
+    class="mb-4"
+    :actions="[
+      {
+        label: 'Změnit stav e-shopu',
+        to: { name: 'shop-settings' },
+        color: 'neutral',
+        variant: 'outline',
+      },
+    ]"
+  />
 
   <UAlert
     v-if="pendingReviews"

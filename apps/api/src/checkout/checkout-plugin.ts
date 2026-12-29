@@ -1,6 +1,7 @@
 import { createRateLimiter, generateId, HttpError } from '@eleansphere/be-core';
 import type { EmailService, ProjectPlugin, RateLimitConfig, Sequelize } from '@eleansphere/be-core';
 import {
+  addDays,
   CHECKOUT_PATH,
   DEFAULT_ORDER_STATUS,
   DEFAULT_PAYMENT_STATUS,
@@ -14,16 +15,20 @@ import type {
   OrderEvent,
   OrderItem,
   PaymentStatus,
+  ShopAccount,
 } from '@klotilda/domain';
+import { resolveBankAccount } from '../bank-account/bank-account';
+import { resolveEmailPhrases } from '../emails/email-phrases';
 import { resolveEmailText } from '../emails/email-templates';
 import { resolveSellerLine } from '../seller/seller';
 import { newOrderEmail, orderReceivedEmail } from '../emails/order-emails';
 import type { PlacedOrder } from '../emails/order-emails';
 import { sendEmail } from '../emails/send-email';
-import type { BankAccount } from '../env';
 import { asyncHandler } from '../http/async-handler';
 import { findCurrentVersion } from '../legal/legal-documents';
 import type { ModelRegistry } from '../models-registry';
+import { resolveArtistEmail, resolveOrderRules } from '../orders/order-settings';
+import { assertShopOpen } from '../shop/shop-state';
 import { createQrPaymentDataUrl, createVariableSymbol } from './qr-payment';
 import { resolveOfferedPayment } from '../payments/payment-methods';
 import { resolveOfferedShipping } from '../shipping/shipping-methods';
@@ -40,8 +45,9 @@ export const CHECKOUT_RATE_LIMIT: RateLimitConfig = { windowMs: RATE_LIMIT_WINDO
 
 export interface CheckoutPluginOptions {
   registry: ModelRegistry;
-  bankAccount: BankAccount;
-  /** Where new orders are announced; unset, only the customer is e-mailed. */
+  /** Where orders are paid to until the admin sets an account. */
+  bankAccount: ShopAccount;
+  /** Where new orders are announced unless the admin names an address (`ADMIN_EMAIL`). */
   adminEmail: string | undefined;
   /** Linked from the e-mails. */
   siteUrl: string;
@@ -83,13 +89,14 @@ async function reserveStock(
 
 /**
  * The terms version the order is placed under: the current one, which must be the one the shop
- * showed when it says which (412 otherwise, so the customer reads the new terms first).
+ * showed when it says which (412 otherwise, so the customer reads the new terms first). With it the
+ * days to pay it promises, when its text took them from the settings.
  */
-async function resolveAgreedTermsVersion(
+async function resolveAgreedTerms(
   registry: ModelRegistry,
   shown: string | undefined,
   transaction: Transaction
-): Promise<string> {
+): Promise<{ termsVersion: string; promisedDueDays: number | null }> {
   const current = await findCurrentVersion(registry, 'terms', transaction);
   if (!current) throw new HttpError(UNAVAILABLE, 'No terms are published');
   const version = String(current.get('version'));
@@ -99,7 +106,10 @@ async function resolveAgreedTermsVersion(
       'Obchodní podmínky se mezitím změnily. Přečtěte si prosím novou verzi.'
     );
   }
-  return version;
+  return {
+    termsVersion: version,
+    promisedDueDays: current.get('paymentDueDays') as number | null,
+  };
 }
 
 /**
@@ -118,12 +128,14 @@ async function announceOrder(
   }: {
     order: PlacedOrder;
     placedEvent: OrderEvent;
-    bankAccount: BankAccount;
+    bankAccount: ShopAccount;
     adminEmail: string | undefined;
     siteUrl: string;
   }
 ): Promise<void> {
-  const [received, announced, sellerLine] = await Promise.all([
+  const [artistEmail, phrases, received, announced, sellerLine] = await Promise.all([
+    resolveArtistEmail(registry, adminEmail),
+    resolveEmailPhrases(registry),
     resolveEmailText(registry, 'order-received'),
     resolveEmailText(registry, 'new-order'),
     resolveSellerLine(registry),
@@ -133,12 +145,12 @@ async function announceOrder(
     sendEmail(
       emailService,
       order.customerEmail,
-      orderReceivedEmail(order, bankAccount.display, received.text),
+      orderReceivedEmail(order, bankAccount.display, received.text, phrases),
       footer
     ),
-    adminEmail &&
+    artistEmail &&
       announced.enabled &&
-      sendEmail(emailService, adminEmail, newOrderEmail(order, announced.text), footer),
+      sendEmail(emailService, artistEmail, newOrderEmail(order, announced.text), footer),
   ]);
   await registry
     .get(orderEntity.config.name)
@@ -148,7 +160,7 @@ async function announceOrder(
 /** How the customer pays: the account and a QR code for a transfer, nothing more for cash. */
 async function paymentAnswer(
   order: PlacedOrder,
-  bankAccount: BankAccount
+  bankAccount: ShopAccount
 ): Promise<CheckoutResponse> {
   const placed = {
     orderId: order.id,
@@ -173,11 +185,11 @@ async function paymentAnswer(
  * and the chosen active shipping and payment methods, never from the client; the stock is taken
  * down at once (a bank transfer the admin confirms later, matched by the variable symbol, or cash
  * at pickup). Answers how to pay, then e-mails the customer and the artist; a failed e-mail is
- * logged and noted in the order's history.
+ * logged and noted in the order's history. A shop that isn't open answers `SHOP_CLOSED`.
  */
 export function createCheckoutPlugin({
   registry,
-  bankAccount,
+  bankAccount: fallbackAccount,
   adminEmail,
   siteUrl,
   rateLimit,
@@ -198,7 +210,7 @@ export function createCheckoutPlugin({
           } = readCheckoutRequest(req.body);
 
           const placedEvent: OrderEvent = { type: 'placed', at: new Date().toISOString() };
-          const order: PlacedOrder = await sequelize.transaction(async (transaction) => {
+          const { order, bankAccount } = await sequelize.transaction(async (transaction) => {
             if (recipientRateLimit !== 'off') {
               await assertMailboxWithinLimit(
                 sequelize,
@@ -208,7 +220,12 @@ export function createCheckoutPlugin({
                 transaction
               );
             }
-            const termsVersion = await resolveAgreedTermsVersion(registry, shownTerms, transaction);
+            await assertShopOpen(registry, transaction);
+            const { termsVersion, promisedDueDays } = await resolveAgreedTerms(
+              registry,
+              shownTerms,
+              transaction
+            );
             const shipping = await resolveOfferedShipping(
               registry,
               customer.shippingMethod,
@@ -221,6 +238,7 @@ export function createCheckoutPlugin({
               transaction
             );
             const orderItems = await reserveStock(registry, items, transaction);
+            const { paymentDueDays } = await resolveOrderRules(registry, transaction);
             const itemsTotal = orderItems.reduce(
               (sum, item) => sum + item.price * item.quantity,
               0
@@ -235,6 +253,10 @@ export function createCheckoutPlugin({
               paymentStatus: DEFAULT_PAYMENT_STATUS as PaymentStatus,
               orderStatus: DEFAULT_ORDER_STATUS,
               termsVersion,
+              paymentDueAt:
+                payment.paymentKind === 'bank_transfer'
+                  ? addDays(placedEvent.at, promisedDueDays ?? paymentDueDays)
+                  : null,
             };
             await registry.get(orderEntity.config.name).create(
               {
@@ -245,7 +267,9 @@ export function createCheckoutPlugin({
               },
               { transaction }
             );
-            return { ...placed, items: orderItems };
+            const order: PlacedOrder = { ...placed, items: orderItems };
+            const bankAccount = await resolveBankAccount(registry, fallbackAccount, transaction);
+            return { order, bankAccount };
           });
 
           res.status(CREATED).json(await paymentAnswer(order, bankAccount));

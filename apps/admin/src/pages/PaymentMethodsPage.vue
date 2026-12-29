@@ -1,17 +1,26 @@
 <script setup lang="ts">
 import { computed, reactive, ref, watch } from 'vue';
 import { useToast } from '@nuxt/ui/composables';
-import { useMutation, useQueryClient } from '@tanstack/vue-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
 import { ApiError } from '@eleansphere/entity-core';
 import { PAYMENT_KINDS, paymentMethodFields, toCode } from '@klotilda/domain';
-import type { PaymentKind, PaymentMethod } from '@klotilda/domain';
+import type {
+  BankAccountChange,
+  OrderDeadlines,
+  PaymentKind,
+  PaymentMethod,
+} from '@klotilda/domain';
+import BankAccountCard from '@/components/BankAccountCard.vue';
 import ConfirmDelete from '@/components/ConfirmDelete.vue';
 import PageHeader from '@/components/PageHeader.vue';
+import UnpaidOrdersForm from '@/components/UnpaidOrdersForm.vue';
 import { services } from '@/app/api';
 import { describeError } from '@/app/errors';
 import { emptyToNull } from '@/app/form-values';
 import { formatCzk } from '@/app/format';
 import { PAYMENT_KIND_LABELS } from '@/app/labels';
+import { useLegalVersions } from '@/app/legal-documents';
+import { ORDER_SETTINGS_QUERY_KEY, useOrderSettings } from '@/app/order-settings';
 import { PAYMENT_METHODS_QUERY_KEY, usePaymentMethods } from '@/app/payment-methods';
 import { moveButtonKey, useDragReorder, useListReorder } from '@/app/reorder';
 import { formSchema, VALIDATE_ON } from '@/app/validation';
@@ -27,7 +36,10 @@ interface MethodForm {
   active: boolean;
 }
 
+const FORBIDDEN = 403;
 const CONFLICT = 409;
+const TOO_MANY_REQUESTS = 429;
+const BANK_ACCOUNT_QUERY_KEY = ['bank-account'];
 const FEE_STEP = 10;
 const EMPTY_FORM: MethodForm = {
   name_cs: '',
@@ -153,6 +165,70 @@ const remove = useMutation({
   },
   onError: (err) => toast.add({ title: describeError(err), color: 'error' }),
 });
+
+// ── The bank account ────────────────────────────────────────────────
+const accountOpen = ref(false);
+const passwordError = ref<string>();
+const { data: bankAccount, isError: accountFailed } = useQuery({
+  queryKey: BANK_ACCOUNT_QUERY_KEY,
+  queryFn: () => services.bankAccount.current(),
+});
+
+watch(accountOpen, () => {
+  passwordError.value = undefined;
+});
+
+/** A refused password is said at its field, anything else in a toast. */
+function accountRefused(err: unknown) {
+  if (err instanceof ApiError && err.status === FORBIDDEN) {
+    passwordError.value = 'Heslo nesouhlasí.';
+  } else if (err instanceof ApiError && err.status === TOO_MANY_REQUESTS) {
+    passwordError.value = 'Moc pokusů. Zkuste to za čtvrt hodiny.';
+  } else {
+    toast.add({ title: describeError(err), color: 'error' });
+  }
+}
+
+/** The request holds the password: nothing of it is kept once it is answered (with `gcTime: 0`). */
+function forgetRequest(): void {
+  changeAccount.reset();
+}
+
+const changeAccount = useMutation({
+  mutationFn: (request: BankAccountChange) => services.bankAccount.change(request),
+  gcTime: 0,
+  onMutate: () => {
+    passwordError.value = undefined;
+  },
+  onSuccess: ({ account, notice }) => {
+    queryClient.setQueryData(BANK_ACCOUNT_QUERY_KEY, account);
+    accountOpen.value = false;
+    toast.add({
+      title: notice === 'skipped' ? 'Tenhle účet už tu byl' : 'Účet změněn',
+      description:
+        notice === 'failed' ? 'E-mail o změně se nepodařilo poslat všem správcům.' : undefined,
+      color: notice === 'failed' ? 'warning' : 'success',
+    });
+  },
+  onError: accountRefused,
+  onSettled: forgetRequest,
+});
+
+// ── How long unpaid orders wait ─────────────────────────────────────
+const { data: orderSettings, isError: settingsFailed } = useOrderSettings();
+const { byDocument } = useLegalVersions();
+/** The due days the terms in force carry, when their text takes them from the setting. */
+const termsDueDays = computed(() => byDocument.value.terms.published[0]?.paymentDueDays ?? null);
+
+const saveSettings = useMutation({
+  mutationFn: (changes: Partial<OrderDeadlines>) =>
+    services.orderSettings.update(orderSettings.value!.id, changes),
+  onSuccess: (updated) => {
+    queryClient.setQueryData(ORDER_SETTINGS_QUERY_KEY, updated);
+    toast.add({ title: 'Uloženo', color: 'success' });
+  },
+  onError: (err) => toast.add({ title: describeError(err), color: 'error' }),
+});
 </script>
 
 <template>
@@ -267,6 +343,25 @@ const remove = useMutation({
       </div>
     </li>
   </ul>
+
+  <BankAccountCard
+    v-model:open="accountOpen"
+    class="mt-6"
+    :account="bankAccount"
+    :failed="accountFailed"
+    :changing="changeAccount.isPending.value"
+    :password-error="passwordError"
+    @change="changeAccount.mutate"
+  />
+
+  <UnpaidOrdersForm
+    class="mt-6"
+    :terms-due-days="termsDueDays"
+    :settings="orderSettings"
+    :failed="settingsFailed"
+    :saving="saveSettings.isPending.value"
+    @save="saveSettings.mutate"
+  />
 
   <UModal v-model:open="dialogOpen" :title="isNew ? 'Nová platba' : `Upravit ${editing?.name_cs}`">
     <template #body>

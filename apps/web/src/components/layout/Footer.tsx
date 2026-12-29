@@ -6,7 +6,6 @@ import {
   sellerLine,
 } from "@klotilda/domain";
 import { Link } from "@/i18n/navigation";
-import { SHOP_ENABLED } from "@/lib/features";
 import { loadStaticData } from "@/lib/static-data";
 import { APP_VERSION } from "@/lib/version";
 import { getSeller } from "@/services";
@@ -17,16 +16,24 @@ async function loadSellerLine(): Promise<string> {
   return sellerLine(seller ?? SELLER);
 }
 
-export default async function Footer() {
+/** The year in Prague, whatever the server's clock says at New Year. */
+const currentYear = () =>
+  new Intl.DateTimeFormat("en", {
+    timeZone: "Europe/Prague",
+    year: "numeric",
+  }).format(new Date());
+
+/** `shop`: whether the site shows the shop (open or paused). */
+export default async function Footer({ shop }: { shop: boolean }) {
   const t = await getTranslations("footer");
   const tNav = await getTranslations("nav");
   const tLegal = await getTranslations("legal");
-  const seller = SHOP_ENABLED ? await loadSellerLine() : null;
+  const seller = shop ? await loadSellerLine() : null;
 
   const links = [
     { href: "/#about", label: tNav("about") },
     { href: "/#gallery", label: tNav("gallery") },
-    ...(SHOP_ENABLED ? [{ href: "/shop", label: tNav("shop") }] : []),
+    ...(shop ? [{ href: "/shop", label: tNav("shop") }] : []),
     { href: "/#contact", label: tNav("contact") },
   ];
   const legalLinks = [
@@ -87,7 +94,7 @@ export default async function Footer() {
         <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t border-stone-100 pt-3 text-xs text-stone-400">
           <p>{t("tagline")}</p>
           <p>
-            {t("copyright")}
+            {t("copyright", { year: currentYear() })}
             <span className="ml-3 text-stone-300 tabular-nums">
               {APP_VERSION}
             </span>

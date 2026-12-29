@@ -7,6 +7,7 @@ import { demoImage, type DemoCraft, type DemoPalette } from './demo-image';
  * Fills a test shop with made-up products and gallery pictures, through the API like the admin
  * does (so the photos land in that API's own bucket). Reads SEED_API_URL, SEED_ADMIN_EMAIL and
  * SEED_ADMIN_PASSWORD. Safe to run again: anything whose Czech name already exists is skipped.
+ * A hidden shop is opened, so the demo shows on the website.
  */
 
 /** The live API. Demo data never goes there. */
@@ -257,12 +258,21 @@ async function seedDemo(): Promise<void> {
   console.info(`Signed in to ${apiUrl} as ${email}`);
   try {
     await createDemoData(services);
+    await openShop(services);
   } finally {
     // Revoke the refresh token this run was given; a failure here changes nothing else.
     if (signedIn.refreshToken) {
       await services.auth.logout(signedIn.refreshToken).catch(() => undefined);
     }
   }
+}
+
+/** Opens the shop unless the admin has opened or paused it already. */
+async function openShop(services: Services): Promise<void> {
+  const [state] = (await services.shopState.getAll({ limit: 1 })).data;
+  if (state?.mode !== 'hidden') return;
+  await services.shopState.update(state.id, { mode: 'open' });
+  console.info('The shop is open');
 }
 
 async function createDemoData(services: Services): Promise<void> {

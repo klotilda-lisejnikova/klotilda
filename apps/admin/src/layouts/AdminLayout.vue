@@ -47,6 +47,7 @@ const NAV_ITEMS: NavItem[] = [
     icon: 'i-lucide-star',
     badge: () => pendingReviews.value || undefined,
   },
+  { to: { name: 'shop-settings' }, label: 'E-shop', icon: 'i-lucide-shopping-bag', settings: true },
   { to: { name: 'shipping-methods' }, label: 'Doprava', icon: 'i-lucide-truck', settings: true },
   { to: { name: 'payment-methods' }, label: 'Platby', icon: 'i-lucide-wallet', settings: true },
   { to: { name: 'email-templates' }, label: 'E-maily', icon: 'i-lucide-mail', settings: true },

@@ -12,8 +12,9 @@ import {
   LEGAL_DOCUMENTS_PATH,
   legalDocumentVersionEntity,
   legalDocumentVersionFields,
-  legalTextProblems,
+  legalDraftProblems,
   legalVersionDate,
+  namesPaymentDueDays,
   nextLegalVersion,
   pragueDate,
 } from '@klotilda/domain';
@@ -25,6 +26,7 @@ import type {
 } from '@klotilda/domain';
 import { asyncHandler } from '../http/async-handler';
 import type { ModelRegistry } from '../models-registry';
+import { resolveOrderRules } from '../orders/order-settings';
 import { resolveSeller } from '../seller/seller';
 import { findCurrentVersion, NEWEST_FIRST, toPublished, versions } from './legal-documents';
 import type { Transaction } from './legal-documents';
@@ -124,8 +126,9 @@ async function startDraft(
 }
 
 /**
- * Freezes the draft as the document's newest version, with the seller's details of today, if it
- * still holds `seen`, the texts the admin read before publishing (another tab may have saved since).
+ * Freezes the draft as the document's newest version, with today's seller and the days to pay its
+ * text names, if it still holds `seen`, the texts the admin read before publishing (another tab may
+ * have saved since).
  */
 async function publishDraft(
   registry: ModelRegistry,
@@ -137,13 +140,7 @@ async function publishDraft(
   if (draft.get('body_cs') !== seen.body_cs || (draft.get('body_en') ?? null) !== seen.body_en) {
     throw new HttpError(CONFLICT, 'Koncept mezitím změnil někdo jiný. Načtěte stránku znovu.');
   }
-  // The Czech text always counts; the English one only when there is one (else the Czech shows).
-  const english = draft.get('body_en');
-  const texts = [
-    String(draft.get('body_cs') ?? ''),
-    ...(typeof english === 'string' && english.trim() !== '' ? [english] : []),
-  ];
-  const problems = [...new Set(texts.flatMap((text) => legalTextProblems(document, text)))];
+  const problems = legalDraftProblems(document, seen);
   if (problems.length > 0) throw new HttpError(BAD_REQUEST, problems.join(' '));
 
   const published = await versions(registry).findAll({
@@ -157,8 +154,17 @@ async function publishDraft(
     published.map((row) => String(row.get('version')))
   );
   const seller = await resolveSeller(registry, transaction);
+  const paymentDueDays = [seen.body_cs, seen.body_en ?? ''].some(namesPaymentDueDays)
+    ? (await resolveOrderRules(registry, transaction)).paymentDueDays
+    : null;
   await draft.update(
-    { version, status: 'published', publishedAt: now, seller: JSON.stringify(seller) },
+    {
+      version,
+      status: 'published',
+      publishedAt: now,
+      seller: JSON.stringify(seller),
+      paymentDueDays,
+    },
     { transaction }
   );
   return toPublished(draft);
@@ -177,7 +183,7 @@ async function publishDraft(
  *   is), `PUT` (`{ body_cs, body_en }`), `DELETE`;
  * - `POST …/:document/draft/publish` (`{ body_cs, body_en }`, the texts the admin saw; 409 when
  *   the draft holds others) — the draft becomes the current version, dated today in Prague, once
- *   its texts pass `legalTextProblems`. A published version never changes again.
+ *   its texts pass `legalDraftProblems`. A published version never changes again.
  */
 export function createLegalDocumentsPlugin({
   registry,
