@@ -15,10 +15,10 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ save: [changes: Partial<OrderDeadlines>] }>();
 
-/** An emptied number input holds `null`, which the form refuses as missing. */
-type DeadlinesForm = { [Name in keyof OrderDeadlines]: number | null };
+/** A number is missing before the row loads; the form refuses to save without it. */
+type DeadlinesForm = { [Name in keyof OrderDeadlines]: number | undefined };
 
-const form = reactive<DeadlinesForm>({ paymentDueDays: null, cancelNoticeDays: null });
+const form = reactive<DeadlinesForm>({ paymentDueDays: undefined, cancelNoticeDays: undefined });
 const changes = useUnsavedChanges(form);
 const schema = formSchema(orderSettingsFields, 'create');
 
