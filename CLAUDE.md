@@ -61,7 +61,9 @@ the production table names (`Products`, …) — never rename them.
   details and `{ productId, quantity }` lines, charges the products' **own prices**, the
   price of the chosen **active** shipping method and the fee of the chosen **active** payment
   method that fits it (400 otherwise), and takes the stock down inside one transaction with the
-  product, shipping and payment method rows locked (`FOR UPDATE`), so the last piece sells once.
+  product, shipping and payment method rows locked, so the last piece sells once.
+  Whatever locks several products (the checkout, a cancellation's restock) takes them in id order
+  through `lockProducts` (`src/catalogue/lock-products.ts`), so the two can't deadlock.
   It answers a random variable symbol and, for a bank transfer, the bank account and a QR Platba
   code, and e-mails the customer and, unless its e-mail is turned off, the artist
   (`resolveArtistEmail`: the address in the order settings, else `ADMIN_EMAIL`; a failed e-mail is

@@ -6,7 +6,6 @@ import {
   DEFAULT_ORDER_STATUS,
   DEFAULT_PAYMENT_STATUS,
   orderEntity,
-  productEntity,
   TERMS_CHANGED,
 } from '@klotilda/domain';
 import type {
@@ -18,6 +17,7 @@ import type {
   ShopAccount,
 } from '@klotilda/domain';
 import { resolveBankAccount } from '../bank-account/bank-account';
+import { lockProducts } from '../catalogue/lock-products';
 import { resolveEmailPhrases } from '../emails/email-phrases';
 import { resolveEmailText } from '../emails/email-templates';
 import { resolveSellerLine } from '../seller/seller';
@@ -67,11 +67,8 @@ async function reserveStock(
   items: CheckoutItem[],
   transaction: Transaction
 ): Promise<OrderItem[]> {
-  const products = await registry.get(productEntity.config.name).findAll({
-    where: { id: items.map((item) => item.productId), active: true },
-    lock: transaction.LOCK.UPDATE,
-    transaction,
-  });
+  const where = { id: items.map((item) => item.productId), active: true };
+  const products = await lockProducts(registry, where, transaction);
   const byId = new Map(products.map((product) => [String(product.get('id')), product]));
 
   return Promise.all(

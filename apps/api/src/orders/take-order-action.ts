@@ -6,7 +6,6 @@ import {
   orderEntity,
   parseOrderHistory,
   parseOrderItems,
-  productEntity,
   shippingMethodEntity,
   trackingUrlFor,
 } from '@klotilda/domain';
@@ -18,6 +17,7 @@ import type {
   OrderItem,
   OrderState,
 } from '@klotilda/domain';
+import { lockProducts } from '../catalogue/lock-products';
 import type { EmailContent } from '../emails/email-layout';
 import { resolveEmailPhrases } from '../emails/email-phrases';
 import { resolveEmailText } from '../emails/email-templates';
@@ -43,11 +43,8 @@ type OrderRow = InstanceType<ModelClass>;
 
 /** A cancelled order's pieces go back on sale; products deleted since are skipped. */
 async function restock(registry: ModelReader, items: OrderItem[], transaction: Transaction) {
-  const products = await registry.get(productEntity.config.name).findAll({
-    where: { id: items.map((item) => item.productId) },
-    lock: transaction.LOCK.UPDATE,
-    transaction,
-  });
+  const where = { id: items.map((item) => item.productId) };
+  const products = await lockProducts(registry, where, transaction);
   for (const product of products) {
     const returned = items
       .filter((item) => item.productId === product.get('id'))
