@@ -1,16 +1,9 @@
 import { existsSync } from 'node:fs';
 import type { EmailTransportConfig, S3StorageConfig } from '@eleansphere/be-core';
+import type { ShopAccount } from '@klotilda/domain';
 import type { WebRevalidation } from './web/revalidate-web';
 
 export type StorageSettings = { kind: 's3'; s3: S3StorageConfig } | { kind: 'memory' };
-
-/** The shop's bank account: orders are paid by transfer to it. */
-export interface BankAccount {
-  iban: string;
-  bic?: string;
-  /** How the account is shown to customers, `192000145399/0800`; the IBAN when unset. */
-  display: string;
-}
 
 export interface Environment {
   isProduction: boolean;
@@ -22,14 +15,15 @@ export interface Environment {
   trustProxy: number | undefined;
   emailFrom: string;
   email: EmailTransportConfig;
-  /** Where new orders are announced. */
+  /** Where new orders are announced until the admin names another address. */
   adminEmail: string | undefined;
   /** The public website, linked from the e-mails. */
   siteUrl: string;
   /** Tells the website to rebuild its cached pages after a change; unset, it catches up alone. */
   webRevalidation: WebRevalidation | undefined;
   storage: StorageSettings;
-  bankAccount: BankAccount;
+  /** Orders are paid to it until the admin sets another (`BankAccount`). */
+  bankAccount: ShopAccount;
 }
 
 type Variables = NodeJS.ProcessEnv;
@@ -125,11 +119,12 @@ function readStorage(variables: Variables): StorageSettings {
   };
 }
 
-function readBankAccount(variables: Variables): BankAccount {
+/** `BANK_ACCOUNT_*`; customers see the IBAN when `BANK_ACCOUNT_DISPLAY` is unset. */
+function readBankAccount(variables: Variables): ShopAccount {
   const iban = requireVariable(variables, 'BANK_ACCOUNT_IBAN');
   return {
     iban,
-    bic: variables.BANK_ACCOUNT_BIC || undefined,
+    bic: variables.BANK_ACCOUNT_BIC || null,
     display: variables.BANK_ACCOUNT_DISPLAY || iban,
   };
 }

@@ -31,6 +31,7 @@ export function toPublished(row: Row): PublishedLegalVersion {
     body_cs: String(row.get('body_cs')),
     body_en: typeof bodyEn === 'string' && bodyEn !== '' ? bodyEn : null,
     seller: JSON.parse(String(row.get('seller'))) as LegalSellerSnapshot,
+    paymentDueDays: (row.get('paymentDueDays') as number | null) ?? null,
   };
 }
 

@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import QRCode from 'qrcode';
-import type { BankAccount } from '../env';
+import type { ShopAccount } from '@klotilda/domain';
 
 const SPD_MESSAGE_MAX_LENGTH = 60;
 const VARIABLE_SYMBOL_DIGITS = 10;
@@ -27,7 +27,7 @@ function toSpdText(value: string): string {
  * The Czech "QR Platba" (SPD, https://qr-platba.cz/pro-vyvojare/specifikace-formatu/) as a PNG
  * data URL: any Czech banking app scanning it pre-fills the transfer.
  */
-export function createQrPaymentDataUrl(account: BankAccount, payment: QrPayment): Promise<string> {
+export function createQrPaymentDataUrl(account: ShopAccount, payment: QrPayment): Promise<string> {
   const parts = [
     'SPD*1.0',
     `ACC:${account.iban}${account.bic ? `+${account.bic}` : ''}`,

@@ -54,6 +54,11 @@ export const router = createRouter({
           component: () => import('@/pages/CategoriesPage.vue'),
         },
         {
+          path: 'shop',
+          name: 'shop-settings',
+          component: () => import('@/pages/ShopSettingsPage.vue'),
+        },
+        {
           path: 'shipping',
           name: 'shipping-methods',
           component: () => import('@/pages/ShippingMethodsPage.vue'),

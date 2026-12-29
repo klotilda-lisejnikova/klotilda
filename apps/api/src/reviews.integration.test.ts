@@ -1,5 +1,4 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { REVIEW_LINK_LIFETIME_DAYS } from '@klotilda/domain';
 import { ARTIST_EMAIL, bearer, startTestApp, testEnvironment } from './test-support/test-app';
 import type { TestApp } from './test-support/test-app';
 import { createReviewToken } from './reviews/review-link';
@@ -31,8 +30,8 @@ const refused = (status: number, message: string) => ({
   status,
   body: expect.objectContaining({ message }),
 });
-const tokenFor = (orderId: string, now = new Date()) =>
-  createReviewToken(testEnvironment.jwtSecret, orderId, now);
+const tokenFor = (orderId: string, expiresAt = new Date(Date.now() + DAY_MS)) =>
+  createReviewToken(testEnvironment.jwtSecret, orderId, expiresAt);
 
 describe('Reviews', () => {
   let app: TestApp;
@@ -100,6 +99,23 @@ describe('Reviews', () => {
     });
   });
 
+  it('let the link of a delivered order work as long as the admin set', async () => {
+    const { body } = await app.api().get('/api/order-settings').set(signedIn());
+    const path = `/api/order-settings/${body.data[0].id}`;
+    const daysLeft = async () => {
+      const { orderId } = await placeOrder();
+      const before = app.outbox.sent.length;
+      await app.api().post(`/api/orders/${orderId}/review-request`).set(signedIn());
+      const link = /napsat\?token=([^"&\s]+)/.exec(app.outbox.sent[before].html);
+      const { expiresAt } = (await invitation(decodeURIComponent(link![1]))).body;
+      return Math.round((new Date(expiresAt).getTime() - Date.now()) / DAY_MS);
+    };
+    expect(await daysLeft()).toBe(180);
+    await app.api().patch(path).set(signedIn()).send({ reviewLinkDays: 30 });
+    expect(await daysLeft()).toBe(30);
+    await app.api().patch(path).set(signedIn()).send({ reviewLinkDays: 180 });
+  });
+
   it('take one review per delivered order, through its own link only', async () => {
     const { orderId } = await placeOrder();
     const other = await placeOrder();
@@ -107,8 +123,8 @@ describe('Reviews', () => {
     expect(await invitation(`${tokenFor(other.orderId)}x`)).toMatchObject(
       refused(404, LINK_INVALID)
     );
-    const sentLongAgo = new Date(Date.now() - (REVIEW_LINK_LIFETIME_DAYS + 1) * DAY_MS);
-    expect(await invitation(tokenFor(orderId, sentLongAgo))).toMatchObject(
+    const endedYesterday = new Date(Date.now() - DAY_MS);
+    expect(await invitation(tokenFor(orderId, endedYesterday))).toMatchObject(
       refused(404, LINK_INVALID)
     );
 

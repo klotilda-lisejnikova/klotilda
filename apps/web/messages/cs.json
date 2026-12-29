@@ -7,7 +7,7 @@
     "menu": "Menu"
   },
   "footer": {
-    "copyright": "© 2026 Klotilda. Všechna práva vyhrazena.",
+    "copyright": "© {year} Klotilda. Všechna práva vyhrazena.",
     "tagline": "Keramika, linoryty a výšivky",
     "legal": "Právní informace",
     "seller": "Prodávající"
@@ -78,7 +78,8 @@
     "error": "Nastala chyba při vytváření objednávky. Zkuste to prosím znovu.",
     "errorChanged": "Některé položky se mezitím změnily. Zkontroluj prosím košík a potvrď znovu.",
     "cartChangedTitle": "Od přidání do košíku se něco změnilo:",
-    "errorTermsChanged": "Obchodní podmínky se mezitím změnily. Přečtěte si prosím nové znění a potvrďte je znovu."
+    "errorTermsChanged": "Obchodní podmínky se mezitím změnily. Přečtěte si prosím nové znění a potvrďte je znovu.",
+    "errorShopClosed": "E-shop teď objednávky nepřijímá, objednávka se neodeslala. Zkuste to prosím později."
   },
   "cart": {
     "title": "Košík",
@@ -103,6 +104,8 @@
   },
   "shop": {
     "title": "E-shop",
+    "paused": "Nové objednávky teď nepřijímáme.",
+    "pausedBtn": "Teď neprodáváme",
     "description": "Originální ručně vyráběná díla",
     "productsCount": "{count, plural, one {# položka} few {# položky} other {# položek}}",
     "filters": {

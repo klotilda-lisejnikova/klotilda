@@ -2,7 +2,12 @@ import { defineEntity } from '@eleansphere/entity-core';
 import type { InferDto } from '@eleansphere/entity-core';
 import { COMPLAINTS_ANCHOR, LEGAL_PATHS, SELLER } from '../../seller';
 import { parseLegalText } from '../../legal-text';
-import { hasBrokenPlaceholder, unknownPlaceholders, fillPlaceholders } from '../../placeholders';
+import {
+  fillPlaceholders,
+  hasBrokenPlaceholder,
+  placeholdersIn,
+  unknownPlaceholders,
+} from '../../placeholders';
 import type { Seller } from '../seller';
 import { legalDocumentVersionFields } from './fields';
 import { LEGAL_PLACEHOLDERS } from './keys';
@@ -127,7 +132,15 @@ export interface PublishedLegalVersion {
   body_cs: string;
   body_en: string | null;
   seller: LegalSellerSnapshot;
+  /** The days to pay a transfer the text names (`{{paymentDueDays}}`); `null` when it doesn't. */
+  paymentDueDays: number | null;
 }
+
+/** What a version's placeholders are filled from. */
+export type LegalVersionFacts = Pick<
+  PublishedLegalVersion,
+  'seller' | 'effectiveFrom' | 'paymentDueDays'
+>;
 
 /** `GET …/:document/versions`: every published version, newest first. */
 export interface LegalVersionSummary {
@@ -171,10 +184,11 @@ export function formatCzechDate(isoDate: string): string {
 }
 
 /** What each `{{…}}` of a legal text stands for, in one version. */
-export function legalPlaceholderValues(
-  seller: LegalSellerSnapshot,
-  effectiveFrom: string
-): Record<LegalPlaceholder, string> {
+export function legalPlaceholderValues({
+  seller,
+  effectiveFrom,
+  paymentDueDays,
+}: LegalVersionFacts): Record<LegalPlaceholder, string> {
   return {
     sellerName: seller.name,
     sellerIco: seller.ico,
@@ -182,6 +196,7 @@ export function legalPlaceholderValues(
     sellerEmail: seller.email,
     sellerPhone: seller.phone ?? '',
     sellerRegistration: seller.registration ?? '',
+    paymentDueDays: String(paymentDueDays ?? ''),
     effectiveFrom: formatCzechDate(effectiveFrom),
     termsPath: LEGAL_PATHS.terms,
     privacyPath: LEGAL_PATHS.privacy,
@@ -191,13 +206,13 @@ export function legalPlaceholderValues(
 }
 
 /** A version's text with its placeholders filled; an unknown one stays as written. */
-export function fillLegalText(
-  text: string,
-  seller: LegalSellerSnapshot,
-  effectiveFrom: string
-): string {
-  return fillPlaceholders(text, legalPlaceholderValues(seller, effectiveFrom));
+export function fillLegalText(text: string, version: LegalVersionFacts): string {
+  return fillPlaceholders(text, legalPlaceholderValues(version));
 }
+
+/** Whether a legal text names the days to pay a transfer by their placeholder. */
+export const namesPaymentDueDays = (text: string) =>
+  placeholdersIn(text).includes('paymentDueDays' satisfies LegalPlaceholder);
 
 /** What would be wrong with publishing `text` as `document`, in Czech for the admin; empty if nothing. */
 export function legalTextProblems(document: LegalDocumentKey, text: string): string[] {
@@ -220,6 +235,25 @@ export function legalTextProblems(document: LegalDocumentKey, text: string): str
     }
   }
   return problems;
+}
+
+/**
+ * What would be wrong with publishing a draft, both languages together: the days to pay are taken
+ * from the settings in both or in neither, so the two never promise a different number.
+ */
+export function legalDraftProblems(
+  document: LegalDocumentKey,
+  { body_cs, body_en }: { body_cs: string; body_en?: string | null }
+): string[] {
+  const problems = legalTextProblems(document, body_cs);
+  if (!body_en?.trim()) return problems;
+  const english = legalTextProblems(document, body_en).map(
+    (problem) => `Anglický text: ${problem}`
+  );
+  if (namesPaymentDueDays(body_cs) !== namesPaymentDueDays(body_en)) {
+    english.push('Značka {{paymentDueDays}} musí být v obou jazycích, nebo v žádném.');
+  }
+  return [...problems, ...english];
 }
 
 const PRAGUE_DATE = new Intl.DateTimeFormat('en-CA', {

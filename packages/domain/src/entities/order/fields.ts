@@ -64,6 +64,8 @@ export const orderFields = {
   variableSymbol: { type: 'STRING', required: true, readOnly: true },
   paymentStatus: { type: 'ENUM', values: PAYMENT_STATUSES, default: DEFAULT_PAYMENT_STATUS },
   orderStatus: { type: 'ENUM', values: ORDER_STATUSES, default: DEFAULT_ORDER_STATUS },
+  /** When a bank transfer is due, by the days set when ordered; `extend-payment` moves it. */
+  paymentDueAt: { type: 'DATE', readOnly: true },
   /** The carrier's parcel number, set when the order is shipped. */
   trackingNumber: { type: 'STRING', maxLength: TRACKING_NUMBER_MAX_LENGTH, readOnly: true },
   /** Where the parcel is followed, made from the method's `trackingUrl` when shipped. */

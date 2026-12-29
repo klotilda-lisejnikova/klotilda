@@ -1,13 +1,13 @@
 import { defineEntity } from '@eleansphere/entity-core';
 import { siteTextFields } from './fields';
-import { UNTRANSLATED_SITE_TEXTS } from './keys';
+import { NEEDED_SITE_TEXTS, UNTRANSLATED_SITE_TEXTS } from './keys';
 
 export * from './keys';
 
 export const SITE_TEXTS_PATH = '/api/site-texts';
 
 /**
- * The website's own wording (the home page, the contact details, the page description), one row
+ * The website's own wording (the home page, the contact details, the title and description), one row
  * per `SITE_TEXT_KEYS`. Anyone reads them, the admin edits them; rows are never created or deleted
  * through the API.
  */
@@ -78,6 +78,10 @@ export function withSiteTexts(
   locale: string
 ): Messages {
   const result = JSON.parse(JSON.stringify(messages)) as Messages;
-  for (const text of texts) setMessage(result, text.key, escapeMessage(siteTextFor(text, locale)));
+  for (const row of texts) {
+    const text = siteTextFor(row, locale);
+    if (!text.trim() && (NEEDED_SITE_TEXTS as readonly string[]).includes(row.key)) continue;
+    setMessage(result, row.key, escapeMessage(text));
+  }
   return result;
 }

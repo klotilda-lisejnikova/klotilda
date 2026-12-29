@@ -9,7 +9,10 @@ export type LegalDocumentStatus = (typeof LEGAL_DOCUMENT_STATUSES)[number];
 export const isLegalDocumentKey = (value: string): value is LegalDocumentKey =>
   (LEGAL_DOCUMENTS as readonly string[]).includes(value);
 
-/** What the legal texts may name as `{{…}}`: the seller, the version's date and the pages' paths. */
+/**
+ * What the legal texts may name as `{{…}}`: the seller, the days to pay a transfer, the version's
+ * date and the pages' paths.
+ */
 export const LEGAL_PLACEHOLDERS = [
   'sellerName',
   'sellerIco',
@@ -17,6 +20,7 @@ export const LEGAL_PLACEHOLDERS = [
   'sellerEmail',
   'sellerPhone',
   'sellerRegistration',
+  'paymentDueDays',
   'effectiveFrom',
   'termsPath',
   'privacyPath',

@@ -1,11 +1,12 @@
 import { defineEntity } from '@eleansphere/entity-core';
+import type { EmailPhraseKey, EmailPhrases } from '../email-phrase';
 import { emailTemplateFields } from './fields';
 import type { EmailPlaceholder, EmailTemplateKey } from './keys';
 
 export * from './keys';
 
 export const EMAIL_TEMPLATES_PATH = '/api/email-templates';
-/** `POST` with `{ key, subject, heading, body }`: the e-mail rendered for a sample order. */
+/** `POST` with an `EmailPreviewRequest`: the e-mail rendered for a sample order. */
 export const EMAIL_TEMPLATE_PREVIEW_ROUTE = '/api/email-templates/all/preview';
 
 /** What the admin may change of an e-mail. */
@@ -16,7 +17,13 @@ export interface EmailText {
 }
 
 /** `POST EMAIL_TEMPLATE_PREVIEW_ROUTE` */
-export type EmailPreviewRequest = EmailText & { key: EmailTemplateKey };
+export type EmailPreviewRequest = EmailText & {
+  key: EmailTemplateKey;
+  /** Sentences not saved yet; the others are taken as saved. */
+  phrases?: Partial<EmailPhrases>;
+  /** The sentence to show: the sample order is one whose e-mail holds it. */
+  shownPhrase?: EmailPhraseKey;
+};
 
 /** The e-mail as it would go out: the subject, and the HTML and plain text bodies. */
 export interface EmailPreview {
@@ -49,7 +56,7 @@ export type EmailTemplate = InstanceType<typeof emailTemplateEntity.Dto>;
 
 /** What each e-mail is, which placeholders it knows and the text it starts with. */
 export interface EmailTemplateDefinition extends EmailText {
-  /** Who gets it: the customer, or the artist (`ADMIN_EMAIL`). */
+  /** Who gets it: the customer, or the artist (at the address of their notices). */
   to: 'customer' | 'artist';
   placeholders: readonly EmailPlaceholder[];
   /** Always sent: the customer must get the order confirmed (the terms promise it). */
@@ -130,5 +137,12 @@ export const EMAIL_TEMPLATES: Record<EmailTemplateKey, EmailTemplateDefinition> 
     subject: 'Nová recenze k objednávce {{vs}}',
     heading: 'Nová recenze',
     body: 'Recenze čeká na schválení v adminu, v části Recenze.',
+  },
+  'payment-overdue': {
+    to: 'artist',
+    placeholders: ORDER_PLACEHOLDERS,
+    subject: 'Nezaplacená objednávka {{vs}} se brzy zruší',
+    heading: 'Podívejte se, jestli dorazila platba',
+    body: 'Objednávka {{vs}} za {{castka}} je po splatnosti a není označená jako zaplacená.',
   },
 };

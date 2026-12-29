@@ -2,13 +2,19 @@
 import { computed, reactive, watch } from 'vue';
 import { useToast } from '@nuxt/ui/composables';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query';
-import { SITE_TEXT_KEYS, UNTRANSLATED_SITE_TEXTS, siteTextFields } from '@klotilda/domain';
+import {
+  SITE_IMAGE_KEYS,
+  SITE_TEXT_KEYS,
+  UNTRANSLATED_SITE_TEXTS,
+  siteTextFields,
+} from '@klotilda/domain';
 import type { SiteText, SiteTextKey } from '@klotilda/domain';
 import PageHeader from '@/components/PageHeader.vue';
+import PhotoManager from '@/components/PhotoManager.vue';
 import SaveBar from '@/components/SaveBar.vue';
 import { services } from '@/app/api';
 import { describeError } from '@/app/errors';
-import { SITE_TEXT_LABELS } from '@/app/labels';
+import { SITE_IMAGE_LABELS, SITE_TEXT_LABELS } from '@/app/labels';
 import { useUnsavedChanges } from '@/app/unsaved-changes';
 
 type Language = 'cs' | 'en';
@@ -17,6 +23,7 @@ type FieldName = `${SiteTextKey}:${Language}`;
 type TextsForm = Record<FieldName, string>;
 
 const SITE_TEXTS_QUERY_KEY = ['site-texts'];
+const SITE_IMAGES_QUERY_KEY = ['site-images'];
 const TEXT_MAX_LENGTH = siteTextFields.text_cs.maxLength;
 /** The API's page limit: every row, a stray one past the keys included. */
 const SITE_TEXTS_LIMIT = 50;
@@ -100,14 +107,22 @@ const save = useMutation({
 function submit() {
   save.mutate({ ...form });
 }
+
+// ── The home page's photos: saved as they are uploaded, apart from the texts ────
+const { data: images, isError: imagesFailed } = useQuery({
+  queryKey: SITE_IMAGES_QUERY_KEY,
+  queryFn: () => services.siteImages.current(),
+});
+const refreshImages = () => queryClient.invalidateQueries({ queryKey: SITE_IMAGES_QUERY_KEY });
 </script>
 
 <template>
   <PageHeader title="Texty webu" />
 
   <p class="mb-4 max-w-2xl text-sm text-muted">
-    Texty na úvodní stránce webu a popis pro vyhledávače. Anglický text je nepovinný: dokud je
-    prázdný, anglická verze webu ukazuje český. Popisky tlačítek a e-shopu zůstávají, jak jsou.
+    Texty a fotky na úvodní stránce webu, texty e-shopu, patičky a pro vyhledávače. Anglický text je
+    nepovinný: dokud je prázdný, anglická verze webu ukazuje český. Popisky tlačítek zůstávají, jak
+    jsou.
   </p>
 
   <UAlert v-if="isError" title="Texty se nepodařilo načíst." color="error" variant="soft" />
@@ -183,4 +198,30 @@ function submit() {
       :cancel-to="{ name: 'overview' }"
     />
   </form>
+
+  <UCard class="mt-6">
+    <template #header><h2 class="font-semibold">Fotky na úvodní stránce</h2></template>
+    <UAlert v-if="imagesFailed" title="Fotky se nepodařilo načíst." color="error" variant="soft" />
+    <USkeleton v-else-if="!images" class="h-64" />
+    <div v-else class="grid gap-6 lg:grid-cols-2">
+      <section v-for="key in SITE_IMAGE_KEYS" :key="key">
+        <h3 class="mb-1 font-medium text-highlighted">{{ SITE_IMAGE_LABELS[key].label }}</h3>
+        <p class="mb-3 text-sm text-muted">
+          {{
+            images[key]
+              ? 'Když ji smažete, vrátí se původní fotka webu.'
+              : 'Web teď ukazuje původní fotku. Nahrajte vlastní a nahradí ji.'
+          }}
+        </p>
+        <PhotoManager
+          :service="services.siteImages"
+          :ref-id="key"
+          :photos="images[key] ? [images[key]] : []"
+          single
+          :crop-hint="SITE_IMAGE_LABELS[key].help"
+          @changed="refreshImages"
+        />
+      </section>
+    </div>
+  </UCard>
 </template>

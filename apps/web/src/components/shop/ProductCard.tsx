@@ -7,6 +7,7 @@ import Image from "next/image";
 import { Link } from "@/i18n/navigation";
 import { Product } from "@/services";
 import { maxQuantity, useCart, useCartStore } from "@/store/cart.store";
+import { useShopStatus } from "@/components/shop/ShopStatusProvider";
 import { categoryName } from "@/lib/category";
 
 interface Props {
@@ -36,6 +37,7 @@ export default function ProductCard({ product, locale, eager = false }: Props) {
   const name =
     locale === "en" && product.name_en ? product.name_en : product.name_cs;
   const inStock = product.stockCount > 0;
+  const { mode } = useShopStatus();
   // "In the cart" once there is no piece left to add.
   const full = !!cartLine && cartLine.quantity >= maxQuantity(product);
   const photos = product.images.filter((img) => !failed.has(img.id));
@@ -99,7 +101,7 @@ export default function ProductCard({ product, locale, eager = false }: Props) {
           </span>
         )}
 
-        {inStock && (
+        {inStock && mode === "open" && (
           <>
             {/* Mouse: a strip rises from the photo's bottom edge on hover. */}
             <button

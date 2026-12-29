@@ -31,4 +31,6 @@ export const legalDocumentVersionFields = {
   publishedAt: { type: 'DATE', readOnly: true },
   /** JSON: the seller's details at publishing (`LegalSellerSnapshot`), shown with this version. */
   seller: { type: 'TEXT', readOnly: true },
+  /** The days to pay a transfer at publishing, when the text names them; none otherwise. */
+  paymentDueDays: { type: 'INTEGER', readOnly: true },
 } as const satisfies Fields;

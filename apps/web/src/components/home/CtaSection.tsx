@@ -4,11 +4,12 @@ import { useTranslations } from "next-intl";
 import { Link } from "@/i18n/navigation";
 import { getCtaTranslations } from "@/i18n/home";
 import FadeIn from "@/components/ui/FadeIn";
-import { SHOP_ENABLED } from "@/lib/features";
+import { useShopStatus } from "@/components/shop/ShopStatusProvider";
 
 export default function CtaSection() {
   const t = useTranslations("home");
   const cta = getCtaTranslations(t);
+  const { mode } = useShopStatus();
 
   return (
     <section
@@ -47,10 +48,10 @@ export default function CtaSection() {
         <p className="mt-5 text-sm tracking-wide text-stone-600">
           {cta.subtitle}
         </p>
-        {SHOP_ENABLED ? (
+        {mode !== "hidden" ? (
           <Link
             href="/shop"
-            className="mt-10 inline-block border border-stone-700 px-10 py-3.5 text-[0.7rem] tracking-[0.3em] text-stone-700 uppercase transition-all hover:border-moss hover:bg-moss hover:text-[#fafaf8]"
+            className="hover:border-moss hover:bg-moss mt-10 inline-block border border-stone-700 px-10 py-3.5 text-[0.7rem] tracking-[0.3em] text-stone-700 uppercase transition-all hover:text-[#fafaf8]"
           >
             {cta.button}
           </Link>
@@ -61,7 +62,7 @@ export default function CtaSection() {
             </span>
             <a
               href="#contact"
-              className="text-sm tracking-wide text-stone-700 underline underline-offset-4 transition-colors hover:text-moss"
+              className="hover:text-moss text-sm tracking-wide text-stone-700 underline underline-offset-4 transition-colors"
             >
               {cta.soonLink}
             </a>

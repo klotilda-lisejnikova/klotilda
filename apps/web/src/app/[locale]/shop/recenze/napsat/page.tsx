@@ -1,6 +1,12 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import ReviewForm from "@/components/reviews/ReviewForm";
 
+/**
+ * Rendered per request, whatever the shop's state at build time: a redirect stored while the shop
+ * was hidden must not make the page static.
+ */
+export const dynamic = "force-dynamic";
+
 interface Props {
   params: Promise<{ locale: string }>;
   searchParams: Promise<{ token?: string | string[] }>;

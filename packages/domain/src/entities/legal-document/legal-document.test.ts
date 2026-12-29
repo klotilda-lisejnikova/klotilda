@@ -6,6 +6,8 @@ import {
   legalSellerSnapshot,
   legalTextFor,
   legalTextProblems,
+  legalDraftProblems,
+  namesPaymentDueDays,
   nextLegalVersion,
   pragueDate,
 } from './index';
@@ -50,11 +52,32 @@ describe('Legal document versions', () => {
     expect(
       fillLegalText(
         '{{sellerName}}, IČO {{sellerIco}}, od {{effectiveFrom}}, [x]({{termsPath}}) {{sellerPhone}}|',
-        SELLER,
-        '2026-11-02-2'
+        { seller: SELLER, effectiveFrom: '2026-11-02-2', paymentDueDays: null }
       )
     ).toBe('Klotilda, IČO 87654321, od 2. 11. 2026, [x](/obchodni-podminky) |');
     expect(formatCzechDate('2026-01-09')).toBe('9. 1. 2026');
+  });
+
+  it('fill the days to pay, and know the texts that name them', () => {
+    const text = 'Cena je splatná do {{ paymentDueDays }} dnů.';
+    const version = { seller: SELLER, effectiveFrom: '2026-12-29', paymentDueDays: 14 };
+    expect(fillLegalText(text, version)).toBe('Cena je splatná do 14 dnů.');
+    expect(namesPaymentDueDays(text)).toBe(true);
+    expect(namesPaymentDueDays('Cena je splatná do 7 dnů, {{sellerName}}.')).toBe(false);
+    expect(legalTextProblems('privacy', text)).toEqual([]);
+  });
+
+  it('take the days to pay from the settings in both languages or in neither', () => {
+    const named = 'Splatnost {{paymentDueDays}}.';
+    const drafts = (body_cs: string, body_en: string | null) =>
+      legalDraftProblems('privacy', { body_cs, body_en });
+    expect(drafts(named, named)).toEqual([]);
+    expect(drafts(named, null)).toEqual([]);
+    expect(drafts('Splatnost 7.', 'Due in 7.')).toEqual([]);
+    const mixed = ['Značka {{paymentDueDays}} musí být v obou jazycích, nebo v žádném.'];
+    expect(drafts(named, 'Due in 7.')).toEqual(mixed);
+    expect(drafts('Splatnost 7.', named)).toEqual(mixed);
+    expect(drafts('Text', '{{vs}}')).toEqual(['Anglický text: Neznámá značka {{vs}}']);
   });
 
   it('refuse unknown and broken placeholders, and terms without the complaints heading', () => {

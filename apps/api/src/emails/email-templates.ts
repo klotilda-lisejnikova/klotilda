@@ -1,6 +1,6 @@
 import { EMAIL_TEMPLATES, emailTemplateEntity } from '@klotilda/domain';
 import type { EmailTemplateKey, EmailText } from '@klotilda/domain';
-import type { ModelRegistry } from '../models-registry';
+import type { ModelReader } from '../models-registry';
 
 /** An automatic e-mail as the admin worded it, and whether it goes out at all. */
 export interface ResolvedEmailText {
@@ -14,7 +14,7 @@ export interface ResolvedEmailText {
  * (`required`, the order confirmation) is sent even if its row says otherwise.
  */
 export async function resolveEmailText(
-  registry: ModelRegistry,
+  registry: ModelReader,
   key: EmailTemplateKey
 ): Promise<ResolvedEmailText> {
   const definition = EMAIL_TEMPLATES[key];

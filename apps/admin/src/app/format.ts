@@ -6,6 +6,8 @@ const CZK = new Intl.NumberFormat('cs-CZ', {
 const DATE_TIME = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium', timeStyle: 'short' });
 
 export const formatCzk = (amount: number) => CZK.format(amount);
+const DATE = new Intl.DateTimeFormat('cs-CZ', { dateStyle: 'medium' });
+export const formatDate = (value: string | Date) => DATE.format(new Date(value));
 export const formatDateTime = (value: string | Date) => DATE_TIME.format(new Date(value));
 
 /** Czech plural: 1 objednávka, 2–4 objednávky, 0 or 5+ objednávek. */

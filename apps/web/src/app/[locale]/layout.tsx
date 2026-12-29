@@ -10,6 +10,8 @@ import {
 import { routing } from "@/i18n/routing";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import ShopStatusProvider from "@/components/shop/ShopStatusProvider";
+import { loadShopStatus } from "@/lib/shop-state";
 
 // Absolute links in the page metadata (the share preview image, opengraph-image.jpg next to this
 // file) point here; klotilda.cz redirects to www.
@@ -77,16 +79,20 @@ export default async function LocaleLayout({
   if (!hasLocale(routing.locales, locale)) notFound();
   setRequestLocale(locale);
   const messages = await getMessages();
+  const shopStatus = await loadShopStatus(locale);
+  const shop = shopStatus.mode !== "hidden";
 
   return (
     <html lang={locale}>
       <body className={`${geist.variable} font-sans antialiased`}>
         <NextIntlClientProvider messages={messages}>
-          <div className="flex min-h-screen flex-col overflow-x-clip">
-            <Header />
-            <main className="flex-1">{children}</main>
-            <Footer />
-          </div>
+          <ShopStatusProvider status={shopStatus}>
+            <div className="flex min-h-screen flex-col overflow-x-clip">
+              <Header shop={shop} />
+              <main className="flex-1">{children}</main>
+              <Footer shop={shop} />
+            </div>
+          </ShopStatusProvider>
         </NextIntlClientProvider>
       </body>
     </html>
