@@ -2,11 +2,9 @@ import { Suspense } from "react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { listAllProducts } from "@/services";
 import { loadStaticData } from "@/lib/static-data";
-import { loadShippingMethods } from "@/lib/offered-methods";
 import { loadOptionalReviews } from "@/lib/reviews";
 import ShopReviews from "@/components/reviews/ShopReviews";
 import SectionHeading from "@/components/ui/SectionHeading";
-import ShopPromise from "@/components/shop/ShopPromise";
 import ShopCatalog, { CatalogView } from "@/components/shop/ShopCatalog";
 import { ALL_CATEGORIES } from "@/components/shop/CategoryFilter";
 
@@ -34,9 +32,8 @@ export default async function ShopPage({ params }: Props) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "shop" });
-  const [products, shippingMethods, reviews] = await Promise.all([
+  const [products, reviews] = await Promise.all([
     loadStaticData("ShopPage", listAllProducts, []),
-    loadShippingMethods("ShopPage"),
     loadOptionalReviews("ShopPage", { limit: SHOP_PAGE_REVIEWS }),
   ]);
 
@@ -49,22 +46,21 @@ export default async function ShopPage({ params }: Props) {
           title={t("title")}
           subtitle={t("description")}
         />
-        <div className="mt-5 mb-4 md:mt-8 md:mb-6">
-          <ShopPromise shippingMethods={shippingMethods} />
-        </div>
 
         {/* The static HTML holds every product; the browser then applies ?category= itself. */}
-        <Suspense
-          fallback={
-            <CatalogView
-              products={products}
-              active={ALL_CATEGORIES}
-              locale={locale}
-            />
-          }
-        >
-          <ShopCatalog products={products} locale={locale} />
-        </Suspense>
+        <div className="mt-5 md:mt-8">
+          <Suspense
+            fallback={
+              <CatalogView
+                products={products}
+                active={ALL_CATEGORIES}
+                locale={locale}
+              />
+            }
+          >
+            <ShopCatalog products={products} locale={locale} />
+          </Suspense>
+        </div>
 
         <ShopReviews page={reviews} />
       </div>

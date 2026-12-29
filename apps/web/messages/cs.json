@@ -140,11 +140,6 @@
     "lastPieceOriginal": "Originál · poslední kus",
     "piecesInStock": "{count, plural, one {Zbývá # kus} few {Zbývají # kusy} other {Zbývá # kusů}}",
     "soldOutNote": "Už má nového majitele",
-    "promise": {
-      "handmade": "Ručně vyráběno v Praze",
-      "original": "Každý kus je originál",
-      "shipping": "Doprava: {methods}"
-    },
     "sections": {
       "details": "Rozměry a materiál",
       "care": "Péče",

@@ -140,11 +140,6 @@
     "lastPieceOriginal": "One of a kind · last piece",
     "piecesInStock": "{count, plural, one {# piece} other {# pieces}} left",
     "soldOutNote": "Found a new owner",
-    "promise": {
-      "handmade": "Handmade in Prague",
-      "original": "Each piece is an original",
-      "shipping": "Delivery: {methods}"
-    },
     "sections": {
       "details": "Dimensions and material",
       "care": "Care",

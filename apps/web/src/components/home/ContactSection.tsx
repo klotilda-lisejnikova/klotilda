@@ -4,8 +4,8 @@ import { getContactTranslations } from "@/i18n/home";
 import FadeIn from "@/components/ui/FadeIn";
 import SectionHeading from "@/components/ui/SectionHeading";
 
-const CARD =
-  "hover:border-moss hover:text-moss-deep flex min-h-14 items-center gap-4 border border-stone-300 px-5 text-base break-all text-stone-800 transition-colors md:min-w-80";
+const LINK =
+  "hover:text-moss-deep flex min-h-11 items-center gap-3 text-lg break-all text-stone-800 underline-offset-4 transition-colors hover:underline";
 
 export default function ContactSection() {
   const t = useTranslations("home");
@@ -14,15 +14,15 @@ export default function ContactSection() {
   return (
     <section id="contact" className="scroll-mt-16 bg-[#fafaf8] py-14 md:py-24">
       <div className="mx-auto max-w-6xl px-4 md:px-8">
-        <FadeIn className="mb-8 md:mb-10 md:text-center">
+        <FadeIn className="mb-4 md:mb-6 md:text-center">
           <SectionHeading title={contact.title} subtitle={contact.subtitle} />
         </FadeIn>
 
         <FadeIn
           delay={0.1}
-          className="flex flex-col gap-3 md:flex-row md:justify-center md:gap-5"
+          className="flex flex-col gap-1 md:flex-row md:justify-center md:gap-12"
         >
-          <a href={`mailto:${contact.email}`} className={CARD}>
+          <a href={`mailto:${contact.email}`} className={LINK}>
             <svg
               aria-hidden="true"
               className="shrink-0"
@@ -44,7 +44,7 @@ export default function ContactSection() {
             href={instagramUrl(contact.instagram)}
             target="_blank"
             rel="noopener noreferrer"
-            className={CARD}
+            className={LINK}
           >
             <svg
               aria-hidden="true"
