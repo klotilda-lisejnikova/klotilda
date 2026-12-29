@@ -234,7 +234,7 @@ describe('Shop settings', () => {
     expect((await upload('hero')).status).toBe(401);
     expect((await upload('footer', signedIn())).status).toBe(403);
     expect((await upload('hero', signedIn())).status).toBe(201);
-    const listed = await app.api().get('/api/files').query({ refType: 'SiteImage', role: 'image' });
+    const listed = await app.api().get('/api/site-images');
     expect(listed.body.data).toEqual([expect.objectContaining({ refId: 'hero' })]);
   });
 });

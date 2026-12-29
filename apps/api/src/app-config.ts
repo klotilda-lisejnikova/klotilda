@@ -1,4 +1,8 @@
-import { createStorageAdapter, MemoryStorageAdapter } from '@eleansphere/be-core';
+import {
+  createStorageAdapter,
+  createVerifyToken,
+  MemoryStorageAdapter,
+} from '@eleansphere/be-core';
 import type {
   AccessDecider,
   AppConfig,
@@ -27,6 +31,8 @@ import {
   shopStateEntity,
   siteTextEntity,
 } from '@klotilda/domain';
+import { PASSWORD_HASH_ROUNDS } from './auth/password-hashing';
+import { createSessionCap } from './auth/session-cap';
 import {
   BANK_ACCOUNT_RATE_LIMIT,
   createBankAccountPlugin,
@@ -34,9 +40,11 @@ import {
 import { normalizeSlug, withCategory } from './catalogue/categories';
 import { createReorderPlugin } from './catalogue/reorder-plugin';
 import { CHECKOUT_RATE_LIMIT, createCheckoutPlugin } from './checkout/checkout-plugin';
+import { CHECKOUT_RECIPIENT_RATE_LIMIT } from './checkout/recipient-limit';
 import { createEmailPreviewPlugin } from './emails/email-preview-plugin';
 import type { Environment, StorageSettings } from './env';
 import { authorizeFileAccess } from './files/authorize-file-access';
+import { createSiteImagesPlugin } from './files/site-images-plugin';
 import { createShopImages } from './files/shop-images';
 import { normalizeCode } from './http/normalize-code';
 import { rejectEmptyQueryObjects } from './http/query-guard';
@@ -53,7 +61,9 @@ import {
 import { createWebRevalidator } from './web/revalidate-web';
 
 const ACCESS_TOKEN_LIFETIME = '15m';
-const REFRESH_TOKEN_LIFETIME = '30d';
+/** How long an unused sign-in lasts; `SESSION_MAX_AGE_MS` ends a used one. */
+const REFRESH_TOKEN_LIFETIME = '14d';
+const SESSION_MAX_AGE_MS = 90 * 24 * 60 * 60 * 1000;
 const CREATE_METHOD = 'POST';
 const DELETE_METHOD = 'DELETE';
 
@@ -63,6 +73,8 @@ export interface AppConfigOverrides {
   emailTransport?: EmailTransport;
   storageAdapter?: StorageAdapter;
   rateLimit?: RateLimitConfig | 'off';
+  /** The checkout's limit per e-mail address; off whenever `rateLimit` is. */
+  recipientRateLimit?: RateLimitConfig;
 }
 
 /** Visitors see what is on offer; the signed-in admin sees everything, hidden rows too. */
@@ -118,6 +130,7 @@ export function buildAppConfig(
     middleware: [
       securityHeaders,
       rejectEmptyQueryObjects,
+      createSessionCap(models, SESSION_MAX_AGE_MS),
       createWebRevalidator(environment.webRevalidation),
     ],
     modelConfigs: toModelConfigs(allEntities, { custom: ENTITIES_WITHOUT_CRUD_ROUTES }),
@@ -174,12 +187,16 @@ export function buildAppConfig(
     },
     plugins: [
       models.plugin,
+      createSiteImagesPlugin({ registry: models, storage: storageAdapter }),
       createCheckoutPlugin({
         registry: models,
         bankAccount: environment.bankAccount,
         adminEmail: environment.adminEmail,
         siteUrl: environment.siteUrl,
         rateLimit: rateLimitsOff ? 'off' : (overrides.rateLimit ?? CHECKOUT_RATE_LIMIT),
+        recipientRateLimit: rateLimitsOff
+          ? 'off'
+          : (overrides.recipientRateLimit ?? CHECKOUT_RECIPIENT_RATE_LIMIT),
       }),
       createOrderActionsPlugin({
         registry: models,
@@ -217,12 +234,15 @@ export function buildAppConfig(
     storage: {
       adapter: storageAdapter,
       authorize: authorizeFileAccess,
+      // Refuses an anonymous upload before its body is read into memory.
+      writeMiddleware: [createVerifyToken(environment.jwtSecret)],
     },
     auth: {
       modelName: adminUserEntity.config.name,
       expiresIn: ACCESS_TOKEN_LIFETIME,
       refreshTokens: { expiresIn: REFRESH_TOKEN_LIFETIME },
       rateLimit: overrides.rateLimit,
+      passwordHashRounds: PASSWORD_HASH_ROUNDS,
     },
   };
 }

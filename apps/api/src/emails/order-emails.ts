@@ -20,6 +20,7 @@ import type {
 } from '@klotilda/domain';
 import { formatCzk } from './email-layout';
 import type { EmailBlock, EmailContent } from './email-layout';
+import { quoteCustomerText } from './quoted-text';
 
 /** What the e-mails about an order say. Customers know an order by its variable symbol. */
 export interface PlacedOrder {
@@ -79,7 +80,11 @@ const agreedTerms = ({ termsVersion }: PlacedOrder) =>
 const agreedTermsPath = ({ termsVersion }: PlacedOrder) =>
   termsVersion ? legalVersionPath('terms', termsVersion) : LEGAL_PATHS.terms;
 
-const address = (order: PlacedOrder) => `${order.street}, ${order.zip} ${order.city}`;
+/** What the customer typed, as every e-mail repeats it. */
+const address = (order: PlacedOrder) =>
+  quoteCustomerText(`${order.street}, ${order.zip} ${order.city}`);
+const fullName = (order: PlacedOrder) =>
+  quoteCustomerText(`${order.customerFirstName} ${order.customerLastName}`);
 
 function itemsBlock(order: PlacedOrder): EmailBlock {
   return {
@@ -104,8 +109,8 @@ function placeholderValues(
 ): Record<EmailPlaceholder, string> {
   return {
     vs: order.variableSymbol,
-    jmeno: order.customerFirstName,
-    prijmeni: order.customerLastName,
+    jmeno: quoteCustomerText(order.customerFirstName),
+    prijmeni: quoteCustomerText(order.customerLastName),
     castka: formatCzk(order.totalAmount),
     doprava: order.shippingName,
     platba: order.paymentName,
@@ -231,7 +236,7 @@ export function newOrderEmail(order: PlacedOrder, text: EmailText): EmailContent
       {
         kind: 'facts',
         rows: [
-          ['Zákazník', `${order.customerFirstName} ${order.customerLastName}`],
+          ['Zákazník', fullName(order)],
           ['E-mail', order.customerEmail],
           ['Adresa', address(order)],
           ['Variabilní symbol', order.variableSymbol],
@@ -361,7 +366,7 @@ export function paymentOverdueEmail(
         kind: 'facts',
         rows: [
           ['Variabilní symbol', order.variableSymbol],
-          ['Zákazník', `${order.customerFirstName} ${order.customerLastName}`],
+          ['Zákazník', fullName(order)],
           ['E-mail', order.customerEmail],
           ['Zruší se', formatDate(cancelsAt)],
         ],
@@ -401,7 +406,7 @@ export function newReviewEmail(
         rows: [
           ['Hodnocení', `${stars(review.rating)} (${review.rating} z ${MAX_RATING})`],
           ['Podpis', review.authorName],
-          ['Zákazník', `${order.customerFirstName} ${order.customerLastName}`],
+          ['Zákazník', fullName(order)],
           ['Variabilní symbol', order.variableSymbol],
         ],
       },

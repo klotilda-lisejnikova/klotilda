@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { validateFields } from '@eleansphere/schema';
 import {
+  adminUserFields,
   applyAction,
   availableActions,
   customerFields,
@@ -204,5 +205,16 @@ describe('Reviews', () => {
     expect(suggestedAuthorName(' Jana ', 'nováková')).toBe('Jana N.');
     expect(suggestedAuthorName('Jana', ' ')).toBe('Jana');
     expect(suggestedAuthorName('Jana', 'Šimková')).toBe('Jana Š.');
+  });
+});
+
+describe('admin accounts', () => {
+  it('want a password of at least 12 characters', () => {
+    const account = { email: 'admin@klotilda.test', password: 'x'.repeat(11) };
+    expect(validateFields(adminUserFields, account, { mode: 'create' })).toEqual([
+      expect.objectContaining({ path: 'password', code: 'minLength' }),
+    ]);
+    const longer = { ...account, password: 'x'.repeat(12) };
+    expect(validateFields(adminUserFields, longer, { mode: 'create' })).toEqual([]);
   });
 });

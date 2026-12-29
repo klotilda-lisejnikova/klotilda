@@ -66,6 +66,10 @@ the production table names (`Products`, …) — never rename them.
   code, and e-mails the customer and, unless its e-mail is turned off, the artist
   (`resolveArtistEmail`: the address in the order settings, else `ADMIN_EMAIL`; a failed e-mail is
   only logged). It answers `SHOP_CLOSED` (423) unless the shop is open.
+  Because anyone can have it e-mail any address, the e-mails repeat the customer's name and
+  address defused (`src/emails/quoted-text.ts`: one line, a space after every dot, so nothing
+  turns into a link), the address must be a single bare ASCII one, and one mailbox takes only so
+  many orders an hour (`src/checkout/recipient-limit.ts`).
 - Shop state (`ShopState`, `/api/shop-state`, `src/shop/`): one row, anyone reads it, the signed-in
   admin PATCHes it (`signedInEditingOnly`): `mode` `open`, `paused` (the shop shows but takes no
   orders, with the admin's `message_cs` / `message_en`: a holiday) or `hidden` (no shop on the
@@ -175,15 +179,20 @@ the production table names (`Products`, …) — never rename them.
   `features/2026-11-01-customer-reviews/`.
 - Files: any signed-in admin uploads (only product / gallery images, and the home page's
   two photos: `refType` `SiteImage`, `refId` one of `SITE_IMAGE_KEYS`, no table of their own) and
-  deletes any photo; photos are public.
+  deletes any photo; photos are public, listing them takes a sign-in, so the website reads the
+  home page's through `GET /api/site-images`. An anonymous upload is refused before its body is
+  read (`storage.writeMiddleware`).
 - Ordering (`src/catalogue/reorder-plugin.ts`, signed-in admin): `PUT /api/products/:id/images/order`
   (a product's photos, `File.sortOrder`; the first is the main one) and
   `PUT /api/gallery/rows/:row/order` (one gallery row), `PUT /api/categories/all/order` (every
   category), `PUT /api/shipping-methods/all/order` and `PUT /api/payment-methods/all/order`
   (every shipping or payment method). Each takes `{ ids }`, every row of the list once (else 409),
   and saves the order in one transaction.
-- Auth: be-core's login with rotating refresh tokens; accounts come from `seed:admin`
-  (`SEED_ADMIN_EMAIL`, `SEED_ADMIN_PASSWORD`). There is no registration.
+- Auth: be-core's login with rotating refresh tokens, limited per client and, for failed
+  sign-ins, per account. A sign-in ends after 14 days unused and 90 days after the login at the
+  latest (`src/auth/session-cap.ts`). Accounts come from `seed:admin` (`SEED_ADMIN_EMAIL`,
+  `SEED_ADMIN_PASSWORD`, at least 12 characters), which hashes with the cost the login expects
+  (`PASSWORD_HASH_ROUNDS`). There is no registration.
 - E-mail: Resend's HTTP API when `RESEND_API_KEY` is set — Railway blocks outbound SMTP below the
   Pro plan — else SMTP (Mailpit locally); with neither, e-mails are only logged. The klotilda.cz
   mailbox itself is at Zoner (`postmaster@`, alias `info@`). Production refuses to start without

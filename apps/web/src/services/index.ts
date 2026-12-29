@@ -18,7 +18,7 @@ import type {
   SiteImages,
   SiteText,
 } from "@klotilda/domain";
-import type { PaginatedResponse } from "@eleansphere/entity-core";
+import { ApiError, type PaginatedResponse } from "@eleansphere/entity-core";
 
 export * from "./types";
 
@@ -92,9 +92,17 @@ export async function getShopState(): Promise<ShopState | undefined> {
   return (await services.shopState.getAll({ limit: 1 })).data[0];
 }
 
-/** The home page's photos the admin replaced (`SITE_IMAGE_KEYS`). */
-export function listSiteImages(): Promise<SiteImages> {
-  return services.siteImages.current();
+/**
+ * The home page's photos the admin replaced (`SITE_IMAGE_KEYS`); none while the API has no route
+ * for them yet (a web deployed before its API).
+ */
+export async function listSiteImages(): Promise<SiteImages> {
+  try {
+    return await services.siteImages.current();
+  } catch (err) {
+    if (err instanceof ApiError && err.isNotFound) return {};
+    throw err;
+  }
 }
 
 /** A legal page's version in force, or the published one named. */
