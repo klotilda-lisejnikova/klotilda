@@ -1,0 +1,46 @@
+# Temporary: refreshes pnpm-lock.yaml where the GitHub Packages token is, then is deleted again.
+name: Refresh lockfile
+
+on:
+  push:
+    branches:
+      - claude/project-thread-fxr97d
+    paths:
+      - .github/workflows/refresh-lockfile.yml
+
+permissions:
+  contents: write
+
+jobs:
+  lockfile:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: '.nvmrc'
+          registry-url: 'https://npm.pkg.github.com'
+          scope: '@eleansphere'
+
+      - name: Resolve the changed packages
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+        run: pnpm install --lockfile-only --ignore-scripts
+
+      - name: Move the flagged transitive packages on
+        continue-on-error: true
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
+        run: pnpm -r update --lockfile-only --ignore-scripts --no-save --depth Infinity source-map-js cross-spawn undici vite
+
+      - name: Commit the lockfile
+        run: |
+          git status --short
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add pnpm-lock.yaml
+          git commit -m 'build(deps): refresh the lockfile'
+          git push origin "HEAD:${GITHUB_REF_NAME}"
