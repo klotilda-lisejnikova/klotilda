@@ -226,9 +226,9 @@ domain's `withSiteTexts`, which keeps the typed text literal for ICU), read thro
 (`lib/site-texts.ts`, tag `site-texts`, hourly), so every page render depends on the API like the
 gallery does: a failed read keeps the last good page. The checkout reads the shipping and payment
 methods live and offers only the payment methods that fit the chosen shipping; the terms name no
-prices of either (the checkout shows them, the order states the ones agreed). The shop's list names
-the shipping methods and a product page both kinds with their prices, from the cached page
-(`lib/offered-methods.ts`: none while the API has no such route). Photos go through
+prices of either (the checkout shows them, the order states the ones agreed). A product page names
+both kinds with their prices, from the cached page (`lib/offered-methods.ts`: none while the API has
+no such route). Photos go through
 `mediaUrl()` (relative `/api/files/:id` without a bucket). Reviews belong to the shop, not the
 site's menu: the shop page ends, above the footer, with the average, the newest three and a link to
 `/shop/recenze`, which lists the published ones, and a product page shows the ones naming that piece
