@@ -9,5 +9,8 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
   vue-demi: true
+overrides:
+  # Next accepts older releases too; those carry known holes in the bundled image libraries.
+  sharp: ^0.35.5
 minimumReleaseAgeExclude:
   - '@eleansphere/*'
