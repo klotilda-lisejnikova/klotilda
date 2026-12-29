@@ -34,7 +34,7 @@ jobs:
         continue-on-error: true
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NODE_AUTH_TOKEN }}
-        run: pnpm -r update --lockfile-only --ignore-scripts --no-save --depth Infinity source-map-js cross-spawn undici vite
+        run: pnpm -r update --lockfile-only --ignore-scripts --no-save --depth Infinity body-parser qs
 
       - name: Commit the lockfile
         run: |
